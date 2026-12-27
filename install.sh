@@ -311,7 +311,7 @@ FOUND_CONFIG=0
 for cfg in /boot/config.txt /boot/firmware/config.txt; do
 	[ -f "$cfg" ] || continue
 	FOUND_CONFIG=1
-	if ! grep -q 'dtoverlay=pwm,pin=18,func=2' "$cfg"; then
+	if ! grep -qE '^[[:space:]]*dtoverlay=pwm,pin=18,func=2' "$cfg"; then
 		echo 'dtoverlay=pwm,pin=18,func=2' >> "$cfg"
 		OVERLAY_ADDED=1
 		echo "   добавлено в $cfg"

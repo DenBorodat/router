@@ -407,7 +407,7 @@ led_net_set_state() {  # on|off|blink
     if [ "$want" = "$have" ]; then
         LED_NET_CURRENT="$want"
         # Если фоновый хелпер мигания умер, перезапускаем его, а не оставляем LED погасшим.
-        if [ "$want" = "blink" ] && [ -f "$LED_NET_BLINK_PID_FILE" ]; then
+        if [ "$want" = "blink" ]; then
             pid=$(cat "$LED_NET_BLINK_PID_FILE" 2>/dev/null)
             if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then
                 led_net_blink_stop
@@ -482,7 +482,7 @@ write_status() {
         echo "UPDATED=$(date +%s 2>/dev/null || echo 0)"
         echo "CPU_TEMP=${cpu_c:-0}"
         echo "CPU_FILTERED=${cpu_filt:-0}"
-        echo "DUTY=${duty:-0}"
+        echo "DUTY=${last_duty:-0}"
         echo "FAN_FAIL_COUNT=${fan_fail_count:-0}"
         echo "FAN_FAULT=${fan_fault_flag:-0}"
         echo "TACH_ENABLED=${TACH_ENABLED:-0}"
