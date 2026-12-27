@@ -46,8 +46,8 @@
 cd /tmp/router
 sh install.sh --apn=internet
 
-# вариант B: после публикации на GitHub (замените OWNER/REPO в install.sh и здесь)
-wget -O /tmp/install.sh https://raw.githubusercontent.com/OWNER/REPO/main/install.sh
+# вариант B: напрямую с GitHub
+wget -O /tmp/install.sh https://raw.githubusercontent.com/DenBorodat/router/main/install.sh
 sh /tmp/install.sh --apn=internet
 ```
 
@@ -233,18 +233,21 @@ reboot
 
 ---
 
-## 10. Публикация на GitHub
+## 10. Репозиторий на GitHub
+
+Проект опубликован: https://github.com/DenBorodat/router
 
 ```sh
-git init -b main
-git add .
-git commit -m "OpenWrt installer: rootfs, Fibocom L860, fanctl, modem-watchdog, LuCI"
-git remote add origin git@github.com:OWNER/REPO.git
-git push -u origin main
+git clone https://github.com/DenBorodat/router.git
+cd router
+sh install.sh --apn=internet
 ```
 
-После пуша замените `OWNER/REPO` в `DEFAULT_REPO_BASE` внутри `install.sh` (и в примерах
-README) на ваш GitHub-путь — тогда заработает установка одной строкой через `wget`.
+Установка одной строкой на роутере:
+
+```sh
+wget -O - https://raw.githubusercontent.com/DenBorodat/router/main/install.sh | sh
+```
 
 ---
 

@@ -14,15 +14,14 @@
 # Использование (из папки репозитория):
 #   sh install.sh [--apn=internet] [--iface=LTE] [--rootfs-mb=1024] [--skip-expand] [--no-4iceg] [--reboot]
 #
-# Или одной строкой после публикации на GitHub:
-#   wget -O - https://raw.githubusercontent.com/OWNER/REPO/main/install.sh | sh
-#   (замените OWNER/REPO ниже в DEFAULT_REPO_BASE)
+# Или одной строкой с GitHub:
+#   wget -O - https://raw.githubusercontent.com/DenBorodat/router/main/install.sh | sh
 #
 # Требования: OpenWrt 25.12.x (apk), образ ext4 factory (не squashfs),
 # интернет на роутере во время установки, root.
 
 # Если скрипт запущен не из клона репозитория, файлы докачиваются отсюда.
-DEFAULT_REPO_BASE="https://raw.githubusercontent.com/OWNER/REPO/main"
+DEFAULT_REPO_BASE="https://raw.githubusercontent.com/DenBorodat/router/main"
 
 APN="${APN:-}"
 IFACE="${IFACE:-LTE}"
@@ -106,9 +105,6 @@ fi
 SCRIPT_DIR=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
 if [ ! -f "$SCRIPT_DIR/fanctl.sh" ]; then
 	REPO_BASE="${REPO_BASE:-$DEFAULT_REPO_BASE}"
-	case "$REPO_BASE" in
-		*"/OWNER/REPO/"*) die "укажите REPO_BASE (или замените OWNER/REPO в install.sh) либо запускайте из клона репозитория" ;;
-	esac
 	SCRIPT_DIR="/tmp/router-openwrt-src"
 	mkdir -p "$SCRIPT_DIR"
 	for f in $REPO_FILES; do
