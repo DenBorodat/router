@@ -1,0 +1,31 @@
+config watchdog 'main'
+	option enabled '1'
+	option vid '8087'
+	option pid '095a'
+	option interface 'LTE'
+	option check_interval '10'
+
+	# Не трогать модем первые boot_grace секунд после загрузки.
+	option boot_grace '180'
+	# Сколько секунд модем должен отсутствовать, чтобы начать восстановление.
+	option absent_timeout '60'
+
+	# auto | power_cycle | reset_xhci | reboot
+	# auto: power_cycle при заданном aux_power_gpio, иначе reset_xhci
+	# (только если корень не на этом же xHCI), иначе reboot.
+	option recovery_mode 'auto'
+
+	# Необязательный GPIO управления питанием AUX 5V модема (через MOSFET/реле).
+	option aux_power_gpio ''
+	option aux_power_active '1'
+	option aux_off_seconds '3'
+
+	# PCI-устройство xHCI на Raspberry Pi 4 (VL805).
+	option xhci_device '0000:01:00.0'
+
+	# Перезагрузка как крайняя мера.
+	option reboot_on_failure '1'
+	option reboot_after_attempts '2'
+	option max_reboots '2'
+	# Сколько секунд стабильной работы модема сбрасывает счётчик перезагрузок.
+	option stable_seconds '600'

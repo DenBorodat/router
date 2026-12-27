@@ -1,0 +1,287 @@
+#!/bin/sh
+# /usr/libexec/rpcd/fanctl — ubus-объект для LuCI-страницы «Router Control».
+# Методы: status, logs, set_config, action.
+
+. /usr/share/libubox/jshn.sh
+
+STATUS_FILE="/tmp/fanctl.status"
+WD_STATE_FILE="/var/run/modem-watchdog.state"
+
+uci_get() { uci -q get "$1" 2>/dev/null; }
+state_val() {
+	sed -n "s/^$1=//p" "$2" 2>/dev/null | head -n 1
+}
+
+is_uint() {
+	case "$1" in ''|*[!0-9]*) return 1 ;; *) return 0 ;; esac
+}
+
+do_status() {
+	local cpu_raw cpu_filt duty fan_fail fan_fault tach_en
+	local modem_present net_up led_net
+	local wd_present wd_absent wd_attempts wd_last wd_last_time wd_enabled wd_aux wd_mode wd_reboot_on_fail wd_reboots
+	local load mem_total mem_avail swap_total swap_free uptime
+	local iface iface_json iface_up ip4 ip6 apn
+
+	cpu_raw=$(state_val CPU_TEMP "$STATUS_FILE"); [ -n "$cpu_raw" ] || cpu_raw=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null); cpu_raw=${cpu_raw:-0}; [ "$cpu_raw" -gt 1000 ] && cpu_raw=$((cpu_raw / 1000))
+	cpu_filt=$(state_val CPU_FILTERED "$STATUS_FILE"); [ -n "$cpu_filt" ] || cpu_filt=$cpu_raw
+	duty=$(state_val DUTY "$STATUS_FILE"); duty=${duty:-0}
+	fan_fail=$(state_val FAN_FAIL_COUNT "$STATUS_FILE"); fan_fail=${fan_fail:-0}
+	fan_fault=$(state_val FAN_FAULT "$STATUS_FILE"); fan_fault=${fan_fault:-0}
+	tach_en=$(state_val TACH_ENABLED "$STATUS_FILE"); tach_en=${tach_en:-0}
+	modem_present=$(state_val MODEM_PRESENT "$STATUS_FILE"); modem_present=${modem_present:-0}
+	net_up=$(state_val NET_UP "$STATUS_FILE"); net_up=${net_up:-0}
+	led_net=$(state_val LED_NET_STATE "$STATUS_FILE"); led_net=${led_net:-off}
+
+	wd_present=$(state_val PRESENT "$WD_STATE_FILE"); wd_present=${wd_present:-0}
+	wd_absent=$(state_val ABSENT_FOR "$WD_STATE_FILE"); wd_absent=${wd_absent:-0}
+	wd_attempts=$(state_val ATTEMPTS "$WD_STATE_FILE"); wd_attempts=${wd_attempts:-0}
+	wd_last=$(state_val LAST_ACTION "$WD_STATE_FILE"); wd_last=${wd_last:-none}
+	wd_last_time=$(state_val LAST_ACTION_TIME "$WD_STATE_FILE"); wd_last_time=${wd_last_time:-0}
+	wd_enabled=$(state_val ENABLED "$WD_STATE_FILE"); wd_enabled=${wd_enabled:-$(uci_get modem-watchdog.main.enabled)}
+	wd_aux=$(state_val AUX_GPIO "$WD_STATE_FILE"); wd_aux=${wd_aux:-$(uci_get modem-watchdog.main.aux_power_gpio)}
+	wd_mode=$(state_val RECOVERY_MODE "$WD_STATE_FILE"); wd_mode=${wd_mode:-$(uci_get modem-watchdog.main.recovery_mode)}
+	wd_reboot_on_fail=$(state_val REBOOT_ON_FAILURE "$WD_STATE_FILE"); wd_reboot_on_fail=${wd_reboot_on_fail:-$(uci_get modem-watchdog.main.reboot_on_failure)}
+	wd_reboots=$(state_val REBOOTS "$WD_STATE_FILE"); wd_reboots=${wd_reboots:-0}
+
+	load=$(cut -d' ' -f1-3 /proc/loadavg 2>/dev/null)
+	uptime=$(cut -d. -f1 /proc/uptime 2>/dev/null); uptime=${uptime:-0}
+
+	mem_total=0; mem_avail=0; swap_total=0; swap_free=0
+	while read -r key val unit; do
+		case "$key" in
+			MemTotal:) mem_total=$val ;;
+			MemAvailable:) mem_avail=$val ;;
+			SwapTotal:) swap_total=$val ;;
+			SwapFree:) swap_free=$val ;;
+		esac
+	done < /proc/meminfo
+
+	iface=$(uci_get fanctl.main.modem_iface); [ -n "$iface" ] || iface=$(uci_get modem-watchdog.main.interface); [ -n "$iface" ] || iface=LTE
+	iface_up=0; ip4=""; ip6=""
+	if command -v ifstatus >/dev/null 2>&1; then
+		iface_json=$(ifstatus "$iface" 2>/dev/null)
+		if [ -n "$iface_json" ]; then
+			[ "$(echo "$iface_json" | jsonfilter -e '@.up' 2>/dev/null)" = "true" ] && iface_up=1
+			ip4=$(echo "$iface_json" | jsonfilter -e '@["ipv4-address"][0].address' 2>/dev/null)
+			ip6=$(echo "$iface_json" | jsonfilter -e '@["ipv6-address"][0].address' 2>/dev/null)
+		fi
+	fi
+	apn=$(uci_get "network.$iface.apn")
+
+	json_init
+	json_add_int uptime "$uptime"
+	json_add_string load "$load"
+	json_add_int mem_total "$mem_total"
+	json_add_int mem_avail "$mem_avail"
+	json_add_int swap_total "$swap_total"
+	json_add_int swap_free "$swap_free"
+
+	json_add_int cpu_temp "$cpu_raw"
+	json_add_int cpu_temp_filtered "$cpu_filt"
+	json_add_int duty "$duty"
+	json_add_int fan_fail_count "$fan_fail"
+	json_add_int fan_fault "$fan_fault"
+	json_add_int tach_enabled "$tach_en"
+	json_add_int modem_present "$modem_present"
+	json_add_int internet_up "$net_up"
+	json_add_string led_net_state "$led_net"
+
+	json_add_string iface "$iface"
+	json_add_int iface_up "$iface_up"
+	json_add_string ip4 "$ip4"
+	json_add_string ip6 "$ip6"
+	json_add_string apn "$apn"
+
+	json_add_int wd_present "$wd_present"
+	json_add_int wd_absent_for "$wd_absent"
+	json_add_int wd_attempts "$wd_attempts"
+	json_add_string wd_last_action "$wd_last"
+	json_add_int wd_last_action_time "$wd_last_time"
+	json_add_int wd_enabled "$wd_enabled"
+	json_add_string wd_aux_gpio "$wd_aux"
+	json_add_string wd_recovery_mode "$wd_mode"
+	json_add_int wd_reboot_on_failure "$wd_reboot_on_fail"
+	json_add_int wd_reboots "$wd_reboots"
+
+	json_add_object "config"
+	json_add_string cpu_tmin "$(uci_get fanctl.main.cpu_tmin)"
+	json_add_string cpu_tmax "$(uci_get fanctl.main.cpu_tmax)"
+	json_add_string min_duty "$(uci_get fanctl.main.min_duty)"
+	json_add_string max_duty "$(uci_get fanctl.main.max_duty)"
+	json_add_string hysteresis "$(uci_get fanctl.main.hysteresis)"
+	json_add_string interval "$(uci_get fanctl.main.interval)"
+	json_add_string temp_filter "$(uci_get fanctl.main.temp_filter)"
+	json_add_string tach_fail_limit "$(uci_get fanctl.main.tach_fail_limit)"
+	json_add_string tach_check_every "$(uci_get fanctl.main.tach_check_every)"
+	json_add_string tach_timeout "$(uci_get fanctl.main.tach_timeout)"
+	json_add_string fan_restart_on_fault "$(uci_get fanctl.main.fan_restart_on_fault)"
+	json_add_string led_net_blink_ms "$(uci_get fanctl.main.led_net_blink_ms)"
+	json_add_string internet_fail_limit "$(uci_get fanctl.main.internet_fail_limit)"
+	json_add_string internet_ok_limit "$(uci_get fanctl.main.internet_ok_limit)"
+	json_add_string wd_boot_grace "$(uci_get modem-watchdog.main.boot_grace)"
+	json_add_string wd_absent_timeout "$(uci_get modem-watchdog.main.absent_timeout)"
+	json_add_string wd_recovery_mode "$(uci_get modem-watchdog.main.recovery_mode)"
+	json_add_string wd_aux_power_gpio "$(uci_get modem-watchdog.main.aux_power_gpio)"
+	json_add_string wd_aux_power_active "$(uci_get modem-watchdog.main.aux_power_active)"
+	json_add_string wd_aux_off_seconds "$(uci_get modem-watchdog.main.aux_off_seconds)"
+	json_add_string wd_reboot_on_failure "$(uci_get modem-watchdog.main.reboot_on_failure)"
+	json_add_string wd_reboot_after_attempts "$(uci_get modem-watchdog.main.reboot_after_attempts)"
+	json_add_string wd_max_reboots "$(uci_get modem-watchdog.main.max_reboots)"
+	json_add_string wd_stable_seconds "$(uci_get modem-watchdog.main.stable_seconds)"
+	json_add_string wd_check_interval "$(uci_get modem-watchdog.main.check_interval)"
+	json_close_object
+	json_dump
+}
+
+do_logs() {
+	local input lines raw
+	input="$1"
+	lines=120
+	if [ -n "$input" ]; then
+		json_load "$input" 2>/dev/null && json_get_var lines lines
+	fi
+	if ! is_uint "$lines"; then lines=120; fi
+	[ "$lines" -gt 500 ] && lines=500
+
+	raw=$(logread 2>/dev/null | grep -E 'fanctl|modem-watchdog|netifd.*LTE|usb .*disconnect|xhci_hcd' | tail -n "$lines")
+	json_init
+	json_add_string lines "$raw"
+	json_dump
+}
+
+set_uci_key() {
+	# $1 = config, $2 = section, $3 = key, $4 = value
+	local cfg="$1" sec="$2" key="$3" val="$4"
+	uci set "$cfg.$sec.$key=$val" || return 1
+}
+
+do_set_config() {
+	local input payload keys k v rc
+	input=$(cat)
+	json_load "$input" 2>/dev/null || { json_init; json_add_int ok 0; json_add_string message "некорректный запрос"; json_dump; return; }
+	json_get_var payload payload
+	[ -n "$payload" ] || { json_init; json_add_int ok 0; json_add_string message "пустые настройки"; json_dump; return; }
+	json_load "$payload" 2>/dev/null || { json_init; json_add_int ok 0; json_add_string message "некорректный JSON настроек"; json_dump; return; }
+	json_get_keys keys
+
+	rc=0
+	for k in $keys; do
+		json_get_var v "$k"
+
+		case "$k" in
+			cpu_tmin|cpu_tmax|min_duty|max_duty|hysteresis|interval|temp_filter|\
+			tach_fail_limit|tach_check_every|tach_timeout|\
+			fan_restart_on_fault|led_net_blink_ms|internet_fail_limit|internet_ok_limit)
+				is_uint "$v" || continue
+				[ "$k" = "fan_restart_on_fault" ] && { case "$v" in 0|1) ;; *) continue ;; esac; }
+				[ "$k" = "min_duty" ] || [ "$k" = "max_duty" ] && { is_uint "$v" && [ "$v" -le 100 ] || continue; }
+				set_uci_key fanctl main "$k" "$v" || rc=1
+				;;
+			wd_absent_timeout|wd_boot_grace|wd_aux_off_seconds|wd_reboot_after_attempts|\
+			wd_max_reboots|wd_stable_seconds|wd_check_interval)
+				is_uint "$v" || continue
+				set_uci_key modem-watchdog main "${k#wd_}" "$v" || rc=1
+				;;
+			wd_recovery_mode)
+				case "$v" in auto|power_cycle|reset_xhci|reboot) ;; *) continue ;; esac
+				set_uci_key modem-watchdog main recovery_mode "$v" || rc=1
+				;;
+			wd_aux_power_gpio)
+				if [ "$v" = "" ] || is_uint "$v"; then
+					set_uci_key modem-watchdog main aux_power_gpio "$v" || rc=1
+				fi
+				;;
+			wd_aux_power_active|wd_reboot_on_failure)
+				case "$v" in 0|1) ;; *) continue ;; esac
+				set_uci_key modem-watchdog main "${k#wd_}" "$v" || rc=1
+				;;
+			*)
+				;;
+		esac
+	done
+
+	uci commit fanctl >/dev/null 2>&1
+	uci commit modem-watchdog >/dev/null 2>&1
+	/etc/init.d/fanctl restart >/dev/null 2>&1
+	/etc/init.d/modem-watchdog restart >/dev/null 2>&1
+
+	json_init
+	json_add_int ok "$([ "$rc" -eq 0 ] && echo 1 || echo 0)"
+	json_add_string message "$([ "$rc" -eq 0 ] && echo 'Настройки сохранены, сервисы перезапущены' || echo 'Часть настроек не применена')"
+	json_dump
+}
+
+do_action() {
+	local input action iface rc msg ok
+	input=$(cat)
+	json_load "$input" 2>/dev/null || { json_init; json_add_int ok 0; json_add_string message "некорректный запрос"; json_dump; return; }
+	json_get_var action action
+
+	ok=1
+	msg=""
+	case "$action" in
+		modem_reconnect)
+			iface=$(uci_get fanctl.main.modem_iface); [ -n "$iface" ] || iface=$(uci_get modem-watchdog.main.interface); [ -n "$iface" ] || iface=LTE
+			( ifdown "$iface" >/dev/null 2>&1; sleep 1; ifup "$iface" >/dev/null 2>&1 ) &
+			msg="Интерфейс $iface перезапускается"
+			;;
+		modem_power_cycle)
+			/usr/bin/modem-watchdog.sh power-cycle >/dev/null 2>&1
+			rc=$?
+			if [ "$rc" -eq 0 ]; then
+				msg="Питание модема перезапущено"
+			elif [ "$rc" -eq 2 ]; then
+				ok=0
+				msg="AUX GPIO питания не настроен (wd_aux_power_gpio)"
+			else
+				ok=0
+				msg="Не удалось перезапустить питание модема"
+			fi
+			;;
+		restart_fanctl)
+			/etc/init.d/fanctl restart >/dev/null 2>&1 && msg="fanctl перезапущен" || { ok=0; msg="Не удалось перезапустить fanctl"; }
+			;;
+		restart_watchdog)
+			/etc/init.d/modem-watchdog restart >/dev/null 2>&1 && msg="modem-watchdog перезапущен" || { ok=0; msg="Не удалось перезапустить modem-watchdog"; }
+			;;
+		reboot)
+			( sleep 1; /sbin/reboot ) >/dev/null 2>&1 &
+			msg="Роутер перезагружается"
+			;;
+		*)
+			ok=0
+			msg="Неизвестное действие: $action"
+			;;
+	esac
+
+	json_init
+	json_add_int ok "$ok"
+	json_add_string message "$msg"
+	json_dump
+}
+
+case "$1" in
+	list)
+		cat <<'EOF'
+{
+	"status": {},
+	"logs": { "lines": "int" },
+	"set_config": { "payload": "str" },
+	"action": { "action": "str" }
+}
+EOF
+		;;
+	call)
+		case "$2" in
+			status) do_status ;;
+			logs) do_logs "$(cat)" ;;
+			set_config) do_set_config ;;
+			action) do_action ;;
+		esac
+		;;
+	*)
+		echo "usage: $0 {list|call <method>}" >&2
+		exit 1
+		;;
+esac

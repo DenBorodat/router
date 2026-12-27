@@ -1,0 +1,13 @@
+{
+	"admin/system/fanctl": {
+		"title": "Router Control",
+		"order": 60,
+		"action": {
+			"type": "view",
+			"path": "fanctl/overview"
+		},
+		"depends": {
+			"acl": [ "luci-app-fanctl" ]
+		}
+	}
+}

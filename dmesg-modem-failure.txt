@@ -1,0 +1,886 @@
+[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x410fd083]
+[    0.000000] Linux version 6.6.133 (buildbot@buildbot.infra.immortalwrt.org) (aarch64-openwrt-linux-musl-gcc (OpenWrt GCC 13.3.0 r33869-cf234f8de6d5) 13.3.0, GNU ld (GNU Binutils) 2.42) #0 SMP Wed Apr 22 01:24:34 2026
+[    0.000000] random: crng init done
+[    0.000000] Machine model: Raspberry Pi 4 Model B Rev 1.4
+[    0.000000] Reserved memory: created CMA memory pool at 0x000000002ac00000, size 64 MiB
+[    0.000000] OF: reserved mem: initialized node linux,cma, compatible id shared-dma-pool
+[    0.000000] OF: reserved mem: 0x000000002ac00000..0x000000002ebfffff (65536 KiB) map reusable linux,cma
+[    0.000000] OF: reserved mem: 0x000000003ee66580..0x000000003ee6677f (0 KiB) nomap non-reusable nvram@1
+[    0.000000] OF: reserved mem: 0x000000003ee667c0..0x000000003ee66820 (0 KiB) nomap non-reusable nvram@0
+[    0.000000] NUMA: No NUMA configuration found
+[    0.000000] Faking a node at [mem 0x0000000000000000-0x000000007fffffff]
+[    0.000000] NUMA: NODE_DATA [mem 0x7fbd83c0-0x7fbdafff]
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000000000000-0x000000003fffffff]
+[    0.000000]   DMA32    [mem 0x0000000040000000-0x000000007fffffff]
+[    0.000000]   Normal   empty
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000000000000-0x000000003b2fffff]
+[    0.000000]   node   0: [mem 0x0000000040000000-0x000000007fffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000000000000-0x000000007fffffff]
+[    0.000000] On node 0, zone DMA32: 19712 pages in unavailable ranges
+[    0.000000] percpu: Embedded 28 pages/cpu s76328 r8192 d30168 u114688
+[    0.000000] pcpu-alloc: s76328 r8192 d30168 u114688 alloc=28*4096
+[    0.000000] pcpu-alloc: [0] 0 [0] 1 [0] 2 [0] 3 
+[    0.000000] Detected PIPT I-cache on CPU0
+[    0.000000] CPU features: detected: Spectre-v2
+[    0.000000] CPU features: detected: Spectre-v4
+[    0.000000] CPU features: detected: Spectre-BHB
+[    0.000000] CPU features: detected: ARM errata 1165522, 1319367, or 1530923
+[    0.000000] alternatives: applying boot alternatives
+[    0.000000] Kernel command line: coherent_pool=1M 8250.nr_uarts=1 snd_bcm2835.enable_headphones=0 cgroup_disable=memory numa_policy=interleave snd_bcm2835.enable_headphones=1 snd_bcm2835.enable_hdmi=1 bcm2708_fb.fbwidth=0 bcm2708_fb.fbheight=0 bcm2708_fb.fbswap=1 numa=fake=1 system_heap.max_order=0 smsc95xx.macaddr=E4:5F:01:0F:CC:E7 vc_mem.mem_base=0x3eb00000 vc_mem.mem_size=0x3ff00000  console=tty1 console=ttyAMA0,115200 root=PARTUUID=5cf9f765-02 rootfstype=squashfs,ext4 rootwait
+[    0.000000] cgroup: Disabling memory control group subsystem
+[    0.000000] mempolicy: NUMA default policy overridden to 'interleave:0'
+[    0.000000] Dentry cache hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+[    0.000000] Fallback order for Node 0: 0 
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 496692
+[    0.000000] Policy zone: DMA32
+[    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    0.000000] software IO TLB: area num 4.
+[    0.000000] software IO TLB: mapped [mem 0x0000000037300000-0x000000003b300000] (64MB)
+[    0.000000] Memory: 1826520K/2018304K available (9856K kernel code, 1510K rwdata, 6684K rodata, 576K init, 569K bss, 126248K reserved, 65536K cma-reserved)
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=4, Nodes=1
+[    0.000000] rcu: Hierarchical RCU implementation.
+[    0.000000] 	Tracing variant of Tasks RCU enabled.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 10 jiffies.
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] Root IRQ handler: gic_handle_irq
+[    0.000000] GIC: Using split EOI/Deactivate mode
+[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.000000] arch_timer: cp15 timer(s) running at 54.00MHz (phys).
+[    0.000000] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0xc743ce346, max_idle_ns: 440795203123 ns
+[    0.000000] sched_clock: 56 bits at 54MHz, resolution 18ns, wraps every 4398046511102ns
+[    0.000152] Console: colour dummy device 80x25
+[    0.000158] printk: console [tty1] enabled
+[    0.000365] Calibrating delay loop (skipped), value calculated using timer frequency.. 108.00 BogoMIPS (lpj=540000)
+[    0.000376] pid_max: default: 32768 minimum: 301
+[    0.000517] Mount-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+[    0.000536] Mountpoint-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+[    0.001407] RCU Tasks Trace: Setting shift to 2 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=4.
+[    0.001524] rcu: Hierarchical SRCU implementation.
+[    0.001530] rcu: 	Max phase no-delay instances is 1000.
+[    0.001974] smp: Bringing up secondary CPUs ...
+[    0.002206] Detected PIPT I-cache on CPU1
+[    0.002265] CPU1: Booted secondary processor 0x0000000001 [0x410fd083]
+[    0.002495] Detected PIPT I-cache on CPU2
+[    0.002523] CPU2: Booted secondary processor 0x0000000002 [0x410fd083]
+[    0.002738] Detected PIPT I-cache on CPU3
+[    0.002768] CPU3: Booted secondary processor 0x0000000003 [0x410fd083]
+[    0.002797] smp: Brought up 1 node, 4 CPUs
+[    0.002821] SMP: Total of 4 processors activated.
+[    0.002826] CPU features: detected: 32-bit EL0 Support
+[    0.002831] CPU features: detected: CRC32 instructions
+[    0.002870] CPU features: emulated: Privileged Access Never (PAN) using TTBR0_EL1 switching
+[    0.002878] CPU: All CPU(s) started at EL2
+[    0.002882] alternatives: applying system-wide alternatives
+[    0.007543] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[    0.007580] futex hash table entries: 1024 (order: 4, 65536 bytes, linear)
+[    0.008800] pinctrl core: initialized pinctrl subsystem
+[    0.009485] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.010223] DMA: preallocated 1024 KiB GFP_KERNEL pool for atomic allocations
+[    0.010317] DMA: preallocated 1024 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    0.010460] DMA: preallocated 1024 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+[    0.010666] thermal_sys: Registered thermal governor 'step_wise'
+[    0.010685] cpuidle: using governor ladder
+[    0.010699] cpuidle: using governor menu
+[    0.010798] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    0.010837] ASID allocator initialised with 65536 entries
+[    0.010910] Serial: AMBA PL011 UART driver
+[    0.012402] /soc/interrupt-controller@40041000: Fixed dependency cycle(s) with /soc/interrupt-controller@40041000
+[    0.012708] bcm2835-mbox fe00b880.mailbox: mailbox enabled
+[    0.029988] raspberrypi-firmware soc:firmware: Attached to firmware from 2025-04-30T13:33:39, variant start
+[    0.040005] raspberrypi-firmware soc:firmware: Firmware hash is 5560078dcc8591a00f57b9068d13e5544aeef3aa
+[    0.051947] Modules: 27936 pages in range for non-PLT usage
+[    0.051952] Modules: 519456 pages in range for PLT usage
+[    0.053814] cryptd: max_cpu_qlen set to 1000
+[    0.054197] bcm2835-dma fe007000.dma-controller: DMA legacy API manager, dmachans=0x1
+[    0.054918] SCSI subsystem initialized
+[    0.054993] usbcore: registered new interface driver usbfs
+[    0.055012] usbcore: registered new interface driver hub
+[    0.055034] usbcore: registered new device driver usb
+[    0.055145] mc: Linux media interface: v0.10
+[    0.055159] videodev: Linux video capture interface: v2.00
+[    0.055171] pps_core: LinuxPPS API ver. 1 registered
+[    0.055175] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    0.055185] PTP clock support registered
+[    0.056243] clocksource: Switched to clocksource arch_sys_counter
+[    0.057820] NET: Registered PF_INET protocol family
+[    0.057963] IP idents hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.058842] tcp_listen_portaddr_hash hash table entries: 1024 (order: 2, 16384 bytes, linear)
+[    0.058870] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.058881] TCP established hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    0.058940] TCP bind hash table entries: 16384 (order: 7, 524288 bytes, linear)
+[    0.059479] TCP: Hash tables configured (established 16384 bind 16384)
+[    0.059653] MPTCP token hash table entries: 2048 (order: 4, 49152 bytes, linear)
+[    0.059738] UDP hash table entries: 1024 (order: 3, 32768 bytes, linear)
+[    0.059758] UDP-Lite hash table entries: 1024 (order: 3, 32768 bytes, linear)
+[    0.059855] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.059891] NET: Registered PF_XDP protocol family
+[    0.059903] PCI: CLS 0 bytes, default 64
+[    0.060792] workingset: timestamp_bits=42 max_order=19 bucket_order=0
+[    0.061115] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.083225] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 247)
+[    0.084370] pinctrl-bcm2835 fe200000.gpio: GPIO_OUT persistence: yes
+[    0.085212] brcm-pcie fd500000.pcie: host bridge /scb/pcie@7d500000 ranges:
+[    0.085227] brcm-pcie fd500000.pcie:   No bus range found for /scb/pcie@7d500000, using [bus 00-ff]
+[    0.085244] brcm-pcie fd500000.pcie:      MEM 0x0600000000..0x067fffffff -> 0x0080000000
+[    0.085259] brcm-pcie fd500000.pcie:   IB MEM 0x0000000000..0x007fffffff -> 0x0400000000
+[    0.085936] brcm-pcie fd500000.pcie: PCI host bridge to bus 0000:00
+[    0.085947] pci_bus 0000:00: root bus resource [bus 00-ff]
+[    0.085954] pci_bus 0000:00: root bus resource [mem 0x600000000-0x67fffffff] (bus address [0x80000000-0xffffffff])
+[    0.085978] pci 0000:00:00.0: [14e4:2711] type 01 class 0x060400
+[    0.085993] pci 0000:00:00.0: PCI bridge to [bus 00]
+[    0.086001] pci 0000:00:00.0:   bridge window [mem 0x600000000-0x63fffffff]
+[    0.086032] pci 0000:00:00.0: PME# supported from D0 D3hot
+[    0.087205] pci 0000:00:00.0: bridge configuration invalid ([bus 00-00]), reconfiguring
+[    0.087259] pci_bus 0000:01: supply vpcie3v3 not found, using dummy regulator
+[    0.087321] pci_bus 0000:01: supply vpcie3v3aux not found, using dummy regulator
+[    0.087348] pci_bus 0000:01: supply vpcie12v not found, using dummy regulator
+[    0.207889] brcm-pcie fd500000.pcie: link up, 5.0 GT/s PCIe x1 (SSC)
+[    0.207922] pci 0000:01:00.0: [1106:3483] type 00 class 0x0c0330
+[    0.207946] pci 0000:01:00.0: BAR 0 [mem 0x00000000-0x00000fff 64bit]
+[    0.208031] pci 0000:01:00.0: PME# supported from D0 D3hot
+[    0.208164] pci_bus 0000:01: busn_res: [bus 01-ff] end is updated to 01
+[    0.208182] pci 0000:00:00.0: bridge window [mem 0x600000000-0x6000fffff]: assigned
+[    0.208191] pci 0000:01:00.0: BAR 0 [mem 0x600000000-0x600000fff 64bit]: assigned
+[    0.208207] pci 0000:00:00.0: PCI bridge to [bus 01]
+[    0.208213] pci 0000:00:00.0:   bridge window [mem 0x600000000-0x6000fffff]
+[    0.208300] pcieport 0000:00:00.0: enabling device (0000 -> 0002)
+[    0.208355] pcieport 0000:00:00.0: PME: Signaling with IRQ 26
+[    0.208481] pcieport 0000:00:00.0: AER: enabled with IRQ 26
+[    0.208744] bcm2708_fb soc:fb: Unable to determine number of FBs. Disabling driver.
+[    0.208752] bcm2708_fb: probe of soc:fb failed with error -2
+[    0.213633] Serial: 8250/16550 driver, 1 ports, IRQ sharing enabled
+[    0.214053] iproc-rng200 fe104000.rng: hwrng registered
+[    0.214098] vc-mem: phys_addr:0x00000000 mem_base=0x3eb00000 mem_size:0x3ff00000(1023 MiB)
+[    0.214302] rpi-gpiomem fe200000.gpiomem: window base 0xfe200000 size 0x00001000
+[    0.214336] rpi-gpiomem fe200000.gpiomem: initialised 1 regions as /dev/gpiomem
+[    0.217497] brd: module loaded
+[    0.219106] loop: module loaded
+[    0.220205] bcmgenet fd580000.ethernet: GENET 5.0 EPHY: 0x0000
+[    0.535858] unimac-mdio unimac-mdio.-19: Broadcom UniMAC MDIO bus
+[    0.627955] xhci_hcd 0000:01:00.0: xHCI Host Controller
+[    0.627973] xhci_hcd 0000:01:00.0: new USB bus registered, assigned bus number 1
+[    0.628613] xhci_hcd 0000:01:00.0: hcc params 0x002841eb hci version 0x100 quirks 0x0300240000000890
+[    0.629026] xhci_hcd 0000:01:00.0: xHCI Host Controller
+[    0.629036] xhci_hcd 0000:01:00.0: new USB bus registered, assigned bus number 2
+[    0.629045] xhci_hcd 0000:01:00.0: Host supports USB 3.0 SuperSpeed
+[    0.629155] usb usb1: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 6.06
+[    0.629164] usb usb1: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    0.629171] usb usb1: Product: xHCI Host Controller
+[    0.629176] usb usb1: Manufacturer: Linux 6.6.133 xhci-hcd
+[    0.629181] usb usb1: SerialNumber: 0000:01:00.0
+[    0.629337] hub 1-0:1.0: USB hub found
+[    0.629355] hub 1-0:1.0: 1 port detected
+[    0.629545] usb usb2: New USB device found, idVendor=1d6b, idProduct=0003, bcdDevice= 6.06
+[    0.629555] usb usb2: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    0.629561] usb usb2: Product: xHCI Host Controller
+[    0.629566] usb usb2: Manufacturer: Linux 6.6.133 xhci-hcd
+[    0.629571] usb usb2: SerialNumber: 0000:01:00.0
+[    0.629697] hub 2-0:1.0: USB hub found
+[    0.629716] hub 2-0:1.0: 4 ports detected
+[    0.630083] dwc_otg: version 3.00a 10-AUG-2012 (platform bus)
+[    0.630119] dwc_otg: FIQ enabled
+[    0.630121] dwc_otg: NAK holdoff enabled
+[    0.630123] dwc_otg: FIQ split-transaction FSM enabled
+[    0.630126] Module dwc_common_port init
+[    0.630296] usbcore: registered new interface driver uas
+[    0.630328] usbcore: registered new interface driver usb-storage
+[    0.630367] mousedev: PS/2 mouse device common for all mice
+[    0.630653] bcm2835-wdt bcm2835-wdt: Broadcom BCM2835 watchdog timer
+[    0.631439] sdhci: Secure Digital Host Controller Interface driver
+[    0.631449] sdhci: Copyright(c) Pierre Ossman
+[    0.631684] mmc-bcm2835 fe300000.mmcnr: could not get clk, deferring probe
+[    0.631842] sdhci-pltfm: SDHCI platform and OF driver helper
+[    0.637662] hw perfevents: enabled with armv8_cortex_a72 PMU driver, 7 counters available
+[    0.654719] NET: Registered PF_INET6 protocol family
+[    0.655232] Segment Routing with IPv6
+[    0.655251] In-situ OAM (IOAM) with IPv6
+[    0.655285] NET: Registered PF_PACKET protocol family
+[    0.655304] bridge: filtering via arp/ip/ip6tables is no longer available by default. Update your scripts to load br_netfilter if you need this.
+[    0.655353] 8021q: 802.1Q VLAN Support v1.8
+[    0.665221] Key type .fscrypt registered
+[    0.665247] Key type fscrypt-provisioning registered
+[    0.667852] uart-pl011 fe201000.serial: there is not valid maps for state default
+[    0.668011] uart-pl011 fe201000.serial: cts_event_workaround enabled
+[    0.668171] fe201000.serial: ttyAMA0 at MMIO 0xfe201000 (irq = 36, base_baud = 0) is a PL011 rev3
+[    0.668195] printk: console [ttyAMA0] enabled
+[    1.967156] bcm2835-power bcm2835-power: Broadcom BCM2835 power domains driver
+[    1.974602] mmc-bcm2835 fe300000.mmcnr: mmc_debug:0 mmc_debug2:0
+[    1.980616] mmc-bcm2835 fe300000.mmcnr: DMA channel allocated
+[    2.016505] of_cfs_init
+[    2.019013] of_cfs_init: OK
+[    2.021943] clk: Disabling unused clocks
+[    2.022402] mmc1: Controller never released inhibit bit(s).
+[    2.034960] uart-pl011 fe201000.serial: no DMA platform data
+[    2.075839] mmc0: SDHCI controller on fe340000.mmc [fe340000.mmc] using ADMA
+[    2.083000] Waiting for root device PARTUUID=5cf9f765-02...
+[    2.125511] mmc1: new high speed SDIO card at address 0001
+[    2.135844] usb 1-1: new high-speed USB device number 2 using xhci_hcd
+[    2.318182] usb 1-1: New USB device found, idVendor=2109, idProduct=3431, bcdDevice= 4.21
+[    2.326365] usb 1-1: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+[    2.333494] usb 1-1: Product: USB2.0 Hub
+[    2.338312] hub 1-1:1.0: USB hub found
+[    2.342216] hub 1-1:1.0: 4 ports detected
+[    2.466280] usb 2-1: new SuperSpeed USB device number 2 using xhci_hcd
+[    2.500157] usb 2-1: New USB device found, idVendor=8087, idProduct=095a, bcdDevice= 3.50
+[    2.508337] usb 2-1: New USB device strings: Mfr=1, Product=2, SerialNumber=3
+[    2.515465] usb 2-1: Product: MODEM + 2 CDC-ACM + 3 CDC-NCM + SS
+[    2.521469] usb 2-1: Manufacturer: Intel Corp.
+[    2.525908] usb 2-1: SerialNumber: 004999010640000:004999010640000:004999010640000:004999010640000
+[    2.696165] usb 2-2: new SuperSpeed USB device number 3 using xhci_hcd
+[    2.727274] usb 2-2: New USB device found, idVendor=174c, idProduct=0825, bcdDevice= 0.20
+[    2.735447] usb 2-2: New USB device strings: Mfr=2, Product=3, SerialNumber=1
+[    2.742582] usb 2-2: Product: X825
+[    2.745980] usb 2-2: Manufacturer: SupTronics
+[    2.750328] usb 2-2: SerialNumber: 2021030000E0
+[    2.766088] scsi host0: uas
+[    2.769580] scsi 0:0:0:0: Direct-Access     ASMT     2115             0    PQ: 0 ANSI: 6
+[    2.779429] sd 0:0:0:0: [sda] 625142448 512-byte logical blocks: (320 GB/298 GiB)
+[    2.786915] sd 0:0:0:0: [sda] 4096-byte physical blocks
+[    2.792258] sd 0:0:0:0: [sda] Write Protect is off
+[    2.797062] sd 0:0:0:0: [sda] Mode Sense: 43 00 00 00
+[    2.797237] sd 0:0:0:0: [sda] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+[    2.926260] sd 0:0:0:0: [sda] Preferred minimum I/O size 4096 bytes
+[    2.932523] sd 0:0:0:0: [sda] Optimal transfer size 33553920 bytes not a multiple of preferred minimum block size (4096 bytes)
+[    2.945273]  sda: sda1 sda2 sda3
+[    2.948652] sd 0:0:0:0: [sda] Attached SCSI disk
+[    3.014473] EXT4-fs (sda2): INFO: recovery required on readonly filesystem
+[    3.021361] EXT4-fs (sda2): write access will be enabled during recovery
+[    3.092021] EXT4-fs (sda2): recovery complete
+[    3.111192] EXT4-fs (sda2): mounted filesystem ff313567-e9f1-5a5d-9895-3ba130b4a864 ro with ordered data mode. Quota mode: disabled.
+[    3.123130] VFS: Mounted root (ext4 filesystem) readonly on device 8:2.
+[    3.130044] Freeing unused kernel memory: 576K
+[    3.134554] Run /sbin/init as init process
+[    3.138654]   with arguments:
+[    3.138656]     /sbin/init
+[    3.138659]   with environment:
+[    3.138661]     HOME=/
+[    3.138663]     TERM=linux
+[    3.271212] init: Console is alive
+[    3.274703] init: - watchdog -
+[    3.474803] kmodloader: loading kernel modules from /etc/modules-boot.d/*
+[    3.494344] kmodloader: done loading kernel modules from /etc/modules-boot.d/*
+[    3.509632] init: - preinit -
+[    3.638148] bcmgenet fd580000.ethernet: configuring instance for external RGMII (RX delay)
+[    3.647634] bcmgenet fd580000.ethernet eth0: Link is Down
+[    8.027212] mount_root: mounting /dev/root with options 
+[    8.082119] EXT4-fs (sda2): re-mounted ff313567-e9f1-5a5d-9895-3ba130b4a864 r/w.
+[    8.089646] mount_root: loading kmods from internal overlay
+[    8.102532] kmodloader: loading kernel modules from //etc/modules-boot.d/*
+[    8.110342] kmodloader: done loading kernel modules from //etc/modules-boot.d/*
+[    8.886225] bcmgenet fd580000.ethernet eth0: Link is Up - 1Gbps/Full - flow control rx/tx
+[   11.391017] block: attempting to load /tmp/overlay/upper/etc/config/fstab
+[   11.397918] block: unable to load configuration (fstab: Entry not found)
+[   11.404640] block: attempting to load /tmp/overlay/etc/config/fstab
+[   11.410997] block: unable to load configuration (fstab: Entry not found)
+[   11.417750] block: attempting to load /etc/config/fstab
+[   11.774686] EXT4-fs (sda3): recovery complete
+[   11.805491] EXT4-fs (sda3): mounted filesystem d7f56be0-fc32-4866-993d-fb59099e7fca r/w with ordered data mode. Quota mode: disabled.
+[   11.856997] overlayfs: "xino" feature enabled using 32 upper inode bits.
+[   11.867398] mount_root: switched to extroot
+[   11.934159] insmod: module is already loaded - fat
+[   11.940206] insmod: module is already loaded - vfat
+[   11.956637] urandom-seed: Seeding with /etc/urandom.seed
+[   12.088100] bcmgenet fd580000.ethernet eth0: Link is Down
+[   12.188887] procd: - early -
+[   12.191816] procd: - watchdog -
+[   12.718832] procd: - watchdog -
+[   12.722127] procd: - ubus -
+[   12.878008] procd: - init -
+[   13.194227] kmodloader: loading kernel modules from /etc/modules.d/*
+[   13.229558] NET: Registered PF_ALG protocol family
+[   13.280142] i2c_dev: i2c /dev entries driver
+[   13.289622] hid: raw HID events driver (C) Jiri Kosina
+[   13.303673] snd_bcm2835: module is from the staging directory, the quality is unknown, you have been warned.
+[   13.314936] bcm2835_audio bcm2835_audio: card created with 8 channels
+[   13.342418] ntfs3: Enabled Linux POSIX ACLs support
+[   13.528492] brcmutil: loading out-of-tree module taints kernel.
+[   13.543557] cdc_acm 2-1:1.0: ttyACM0: USB ACM device
+[   13.561112] cdc_acm 2-1:1.2: ttyACM1: USB ACM device
+[   13.568106] cdc_acm 2-1:1.4: ttyACM2: USB ACM device
+[   13.573310] usbcore: registered new interface driver cdc_acm
+[   13.579055] cdc_acm: USB Abstract Control Model driver for USB modems and ISDN adapters
+[   13.587646] Loading modules backported from Linux version v6.12.61-0-gdcbeffaf66d0
+[   13.595228] Backport generated by backports.git v6.1.110-1-35-g410656ef
+[   13.603654] usbcore: registered new interface driver lan78xx
+[   13.616331] usbcore: registered new interface driver ums-alauda
+[   13.622837] usbcore: registered new interface driver ums-cypress
+[   13.629424] usbcore: registered new interface driver ums-datafab
+[   13.636063] usbcore: registered new interface driver ums-freecom
+[   13.642763] usbcore: registered new interface driver ums-isd200
+[   13.649218] usbcore: registered new interface driver ums-jumpshot
+[   13.655847] usbcore: registered new interface driver ums-karma
+[   13.662280] usbcore: registered new interface driver ums-sddr09
+[   13.668725] usbcore: registered new interface driver ums-sddr55
+[   13.675193] usbcore: registered new interface driver ums-usbat
+[   13.682180] usbcore: registered new interface driver usbhid
+[   13.687789] usbhid: USB HID core driver
+[   13.693780] usbcore: registered new interface driver usbserial_generic
+[   13.700404] usbserial: USB Serial support registered for generic
+[   13.707182] usbcore: registered new interface driver cdc_ether
+[   13.738442] cdc_ncm 2-1:1.6: MAC-Address: 00:00:11:12:13:14
+[   13.744043] cdc_ncm 2-1:1.6: setting rx_max = 16384
+[   13.749662] cdc_ncm 2-1:1.6 wwan0: register 'cdc_ncm' at usb-0000:01:00.0-1, Mobile Broadband Network Device, 00:00:11:12:13:14
+[   13.788415] cdc_ncm 2-1:1.8: MAC-Address: 00:00:11:12:13:16
+[   13.794009] cdc_ncm 2-1:1.8: setting rx_max = 16384
+[   13.799652] cdc_ncm 2-1:1.8 wwan1: register 'cdc_ncm' at usb-0000:01:00.0-1, Mobile Broadband Network Device, 00:00:11:12:13:16
+[   13.838458] cdc_ncm 2-1:1.10: MAC-Address: 00:00:11:12:13:18
+[   13.844145] cdc_ncm 2-1:1.10: setting rx_max = 16384
+[   13.849923] cdc_ncm 2-1:1.10 wwan2: register 'cdc_ncm' at usb-0000:01:00.0-1, Mobile Broadband Network Device, 00:00:11:12:13:18
+[   13.861787] usbcore: registered new interface driver cdc_ncm
+[   13.945574] PPP generic driver version 2.4.2
+[   13.950808] PPP MPPE Compression module registered
+[   13.956219] NET: Registered PF_PPPOX protocol family
+[   13.962078] usbcore: registered new interface driver rndis_host
+[   13.988457] brcmfmac: brcmf_fw_alloc_request: using brcm/brcmfmac43455-sdio for chip BCM4345/6
+[   13.997569] usbcore: registered new interface driver brcmfmac
+[   14.006136] usbcore: registered new interface driver option
+[   14.011777] usbserial: USB Serial support registered for GSM modem (1-port)
+[   14.020524] kmodloader: done loading kernel modules from /etc/modules.d/*
+[   14.046492] brcmfmac mmc1:0001:1: Direct firmware load for brcm/brcmfmac43455-sdio.raspberrypi,4-model-b.bin failed with error -2
+[   14.058212] brcmfmac mmc1:0001:1: Falling back to sysfs fallback for: brcm/brcmfmac43455-sdio.raspberrypi,4-model-b.bin
+[   17.063348] brcmfmac: brcmf_c_process_txcap_blob: no txcap_blob available (err=-2)
+[   17.071381] brcmfmac: brcmf_c_preinit_dcmds: Firmware: BCM4345/6 wl0: Jul 29 2022 02:15:20 version 7.45.250 (70e9766 CY) FWID 01-e53e306b
+[   18.736965] bcmgenet fd580000.ethernet: configuring instance for external RGMII (RX delay)
+[   18.747277] bcmgenet fd580000.ethernet eth0: Link is Down
+[   18.752821] br-lan: port 1(eth0) entered blocking state
+[   18.758102] br-lan: port 1(eth0) entered disabled state
+[   18.763385] bcmgenet fd580000.ethernet eth0: entered allmulticast mode
+[   18.770061] bcmgenet fd580000.ethernet eth0: entered promiscuous mode
+[   20.283111] brcmfmac mmc1:0001:1 phy0-ap0: renamed from wlan0
+[   20.344462] br-lan: port 2(phy0-ap0) entered blocking state
+[   20.350125] br-lan: port 2(phy0-ap0) entered disabled state
+[   20.355753] brcmfmac mmc1:0001:1 phy0-ap0: entered allmulticast mode
+[   20.362280] brcmfmac mmc1:0001:1 phy0-ap0: entered promiscuous mode
+[   20.370095] brcmfmac mmc1:0001:1 phy0-ap0: left allmulticast mode
+[   20.376233] brcmfmac mmc1:0001:1 phy0-ap0: left promiscuous mode
+[   20.382314] br-lan: port 2(phy0-ap0) entered disabled state
+[   20.417268] br-lan: port 2(phy0-ap0) entered blocking state
+[   20.422901] br-lan: port 2(phy0-ap0) entered disabled state
+[   20.428539] brcmfmac mmc1:0001:1 phy0-ap0: entered allmulticast mode
+[   20.435022] brcmfmac mmc1:0001:1 phy0-ap0: entered promiscuous mode
+[   20.784048] br-lan: port 2(phy0-ap0) entered blocking state
+[   20.789649] br-lan: port 2(phy0-ap0) entered forwarding state
+[   22.886134] bcmgenet fd580000.ethernet eth0: Link is Up - 1Gbps/Full - flow control rx/tx
+[   22.894339] br-lan: port 1(eth0) entered blocking state
+[   22.899576] br-lan: port 1(eth0) entered forwarding state
+[ 4507.370898] usb 2-1: USB disconnect, device number 2
+[ 4507.380023] cdc_ncm 2-1:1.6 wwan0: unregister 'cdc_ncm' usb-0000:01:00.0-1, Mobile Broadband Network Device
+[ 4507.390189] xhci_hcd 0000:01:00.0: WARN Set TR Deq Ptr cmd failed due to incorrect slot or ep state.
+[ 4507.551302] cdc_ncm 2-1:1.8 wwan1: unregister 'cdc_ncm' usb-0000:01:00.0-1, Mobile Broadband Network Device
+[ 4507.641213] cdc_ncm 2-1:1.10 wwan2: unregister 'cdc_ncm' usb-0000:01:00.0-1, Mobile Broadband Network Device
+[ 4508.051413] usb 2-1: new SuperSpeed USB device number 4 using xhci_hcd
+[ 4508.085483] usb 2-1: New USB device found, idVendor=8087, idProduct=095a, bcdDevice= 3.50
+[ 4508.093743] usb 2-1: New USB device strings: Mfr=1, Product=2, SerialNumber=3
+[ 4508.100939] usb 2-1: Product: MODEM + 2 CDC-ACM + 3 CDC-NCM + SS
+[ 4508.106966] usb 2-1: Manufacturer: Intel Corp.
+[ 4508.111451] usb 2-1: SerialNumber: 004999010640000:004999010640000:004999010640000:004999010640000
+[ 4508.140003] cdc_acm 2-1:1.0: ttyACM0: USB ACM device
+[ 4508.152314] cdc_acm 2-1:1.2: ttyACM1: USB ACM device
+[ 4508.160421] cdc_acm 2-1:1.4: ttyACM2: USB ACM device
+[ 4508.194620] cdc_ncm 2-1:1.6: MAC-Address: 00:00:11:12:13:14
+[ 4508.200234] cdc_ncm 2-1:1.6: setting rx_max = 16384
+[ 4508.205908] cdc_ncm 2-1:1.6 wwan0: register 'cdc_ncm' at usb-0000:01:00.0-1, Mobile Broadband Network Device, 00:00:11:12:13:14
+[ 4508.243702] cdc_ncm 2-1:1.8: MAC-Address: 00:00:11:12:13:16
+[ 4508.249305] cdc_ncm 2-1:1.8: setting rx_max = 16384
+[ 4508.254955] cdc_ncm 2-1:1.8 wwan1: register 'cdc_ncm' at usb-0000:01:00.0-1, Mobile Broadband Network Device, 00:00:11:12:13:16
+[ 4508.295272] cdc_ncm 2-1:1.10: MAC-Address: 00:00:11:12:13:18
+[ 4508.300978] cdc_ncm 2-1:1.10: setting rx_max = 16384
+[ 4508.306799] cdc_ncm 2-1:1.10 wwan2: register 'cdc_ncm' at usb-0000:01:00.0-1, Mobile Broadband Network Device, 00:00:11:12:13:18
+[ 7229.143016] usb 2-1: USB disconnect, device number 4
+[ 7229.150779] cdc_ncm 2-1:1.6 wwan0: unregister 'cdc_ncm' usb-0000:01:00.0-1, Mobile Broadband Network Device
+[ 7229.161152] xhci_hcd 0000:01:00.0: WARN Set TR Deq Ptr cmd failed due to incorrect slot or ep state.
+[ 7229.264758] cdc_ncm 2-1:1.8 wwan1: unregister 'cdc_ncm' usb-0000:01:00.0-1, Mobile Broadband Network Device
+[ 7229.376637] cdc_ncm 2-1:1.10 wwan2: unregister 'cdc_ncm' usb-0000:01:00.0-1, Mobile Broadband Network Device
+[ 7229.813537] usb 2-1: new SuperSpeed USB device number 5 using xhci_hcd
+[ 7229.854242] usb 2-1: New USB device found, idVendor=8087, idProduct=095a, bcdDevice= 3.50
+[ 7229.862448] usb 2-1: New USB device strings: Mfr=1, Product=2, SerialNumber=3
+[ 7229.869620] usb 2-1: Product: MODEM + 2 CDC-ACM + 3 CDC-NCM + SS
+[ 7229.875645] usb 2-1: Manufacturer: Intel Corp.
+[ 7229.880092] usb 2-1: SerialNumber: 004999010640000:004999010640000:004999010640000:004999010640000
+[ 7229.902556] cdc_acm 2-1:1.0: ttyACM0: USB ACM device
+[ 7229.915460] cdc_acm 2-1:1.2: ttyACM1: USB ACM device
+[ 7229.930219] cdc_acm 2-1:1.4: ttyACM2: USB ACM device
+[ 7229.956595] cdc_ncm 2-1:1.6: MAC-Address: 00:00:11:12:13:14
+[ 7229.962190] cdc_ncm 2-1:1.6: setting rx_max = 16384
+[ 7229.967956] cdc_ncm 2-1:1.6 wwan0: register 'cdc_ncm' at usb-0000:01:00.0-1, Mobile Broadband Network Device, 00:00:11:12:13:14
+[ 7230.005641] cdc_ncm 2-1:1.8: MAC-Address: 00:00:11:12:13:16
+[ 7230.011247] cdc_ncm 2-1:1.8: setting rx_max = 16384
+[ 7230.016978] cdc_ncm 2-1:1.8 wwan1: register 'cdc_ncm' at usb-0000:01:00.0-1, Mobile Broadband Network Device, 00:00:11:12:13:16
+[ 7230.057166] cdc_ncm 2-1:1.10: MAC-Address: 00:00:11:12:13:18
+[ 7230.062847] cdc_ncm 2-1:1.10: setting rx_max = 16384
+[ 7230.068726] cdc_ncm 2-1:1.10 wwan2: register 'cdc_ncm' at usb-0000:01:00.0-1, Mobile Broadband Network Device, 00:00:11:12:13:18
+[25607.043950] usb 2-1: USB disconnect, device number 5
+[25607.053121] cdc_ncm 2-1:1.6 wwan0: unregister 'cdc_ncm' usb-0000:01:00.0-1, Mobile Broadband Network Device
+[25607.063450] xhci_hcd 0000:01:00.0: WARN Set TR Deq Ptr cmd failed due to incorrect slot or ep state.
+[25607.254874] cdc_ncm 2-1:1.8 wwan1: unregister 'cdc_ncm' usb-0000:01:00.0-1, Mobile Broadband Network Device
+[25607.315211] cdc_ncm 2-1:1.10 wwan2: unregister 'cdc_ncm' usb-0000:01:00.0-1, Mobile Broadband Network Device
+[25607.794898] usb 2-1: new SuperSpeed USB device number 6 using xhci_hcd
+[25607.828431] usb 2-1: New USB device found, idVendor=8087, idProduct=095a, bcdDevice= 3.50
+[25607.836722] usb 2-1: New USB device strings: Mfr=1, Product=2, SerialNumber=3
+[25607.843855] usb 2-1: Product: MODEM + 2 CDC-ACM + 3 CDC-NCM + SS
+[25607.849895] usb 2-1: Manufacturer: Intel Corp.
+[25607.854362] usb 2-1: SerialNumber: 004999010640000:004999010640000:004999010640000:004999010640000
+[25607.888151] cdc_acm 2-1:1.0: ttyACM0: USB ACM device
+[25607.896094] cdc_acm 2-1:1.2: ttyACM1: USB ACM device
+[25607.904644] cdc_acm 2-1:1.4: ttyACM2: USB ACM device
+[25607.937495] cdc_ncm 2-1:1.6: MAC-Address: 00:00:11:12:13:14
+[25607.943098] cdc_ncm 2-1:1.6: setting rx_max = 16384
+[25607.948796] cdc_ncm 2-1:1.6 wwan0: register 'cdc_ncm' at usb-0000:01:00.0-1, Mobile Broadband Network Device, 00:00:11:12:13:14
+[25607.986598] cdc_ncm 2-1:1.8: MAC-Address: 00:00:11:12:13:16
+[25607.992194] cdc_ncm 2-1:1.8: setting rx_max = 16384
+[25607.997928] cdc_ncm 2-1:1.8 wwan1: register 'cdc_ncm' at usb-0000:01:00.0-1, Mobile Broadband Network Device, 00:00:11:12:13:16
+[25608.036533] cdc_ncm 2-1:1.10: MAC-Address: 00:00:11:12:13:18
+[25608.042210] cdc_ncm 2-1:1.10: setting rx_max = 16384
+[25608.048086] cdc_ncm 2-1:1.10 wwan2: register 'cdc_ncm' at usb-0000:01:00.0-1, Mobile Broadband Network Device, 00:00:11:12:13:18
+[38592.328019] usb 1-1.1: new full-speed USB device number 3 using xhci_hcd
+[38592.538123] usb 2-1: USB disconnect, device number 6
+[38592.545838] cdc_ncm 2-1:1.6 wwan0: unregister 'cdc_ncm' usb-0000:01:00.0-1, Mobile Broadband Network Device
+[38592.556092] xhci_hcd 0000:01:00.0: WARN Set TR Deq Ptr cmd failed due to incorrect slot or ep state.
+[38592.658355] usb 1-1.1: device descriptor read/64, error -32
+[38592.688459] cdc_ncm 2-1:1.8 wwan1: unregister 'cdc_ncm' usb-0000:01:00.0-1, Mobile Broadband Network Device
+[38592.779747] cdc_ncm 2-1:1.10 wwan2: unregister 'cdc_ncm' usb-0000:01:00.0-1, Mobile Broadband Network Device
+[38609.545486] xhci_hcd 0000:01:00.0: Setup ERROR: setup address command for slot 2.
+[38609.768175] xhci_hcd 0000:01:00.0: Setup ERROR: setup address command for slot 2.
+[38609.988107] usb 2-1: device not accepting address 7, error -22
+[38614.448111] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38618.778203] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38622.658129] usb 1-1.1: new full-speed USB device number 5 using xhci_hcd
+[38642.358345] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38646.698364] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38647.148252] usb 1-1.1: new full-speed USB device number 6 using xhci_hcd
+[38666.898472] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38671.280629] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38675.638559] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38679.968652] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38684.298478] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38688.628492] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38692.508400] usb 1-1.1: new full-speed USB device number 8 using xhci_hcd
+[38706.714162] xray invoked oom-killer: gfp_mask=0x440dc0(GFP_KERNEL_ACCOUNT|__GFP_COMP|__GFP_ZERO), order=0, oom_score_adj=0
+[38706.725312] CPU: 0 PID: 10948 Comm: xray Tainted: G         C O       6.6.133 #0
+[38706.732707] Hardware name: Raspberry Pi 4 Model B Rev 1.4 (DT)
+[38706.738532] Call trace:
+[38706.740970]  dump_backtrace+0xa0/0xe0
+[38706.744638]  show_stack+0x18/0x24
+[38706.747949]  dump_stack_lvl+0x48/0x60
+[38706.751605]  dump_stack+0x18/0x24
+[38706.754912]  dump_header+0x48/0x1a4
+[38706.758395]  oom_kill_process+0x16c/0x284
+[38706.762398]  out_of_memory+0x1f4/0x550
+[38706.766140]  __alloc_pages+0xcc8/0xf4c
+[38706.769885]  alloc_page_interleave+0x1c/0x9c
+[38706.774150]  alloc_pages+0xd4/0x148
+[38706.777633]  __pte_alloc+0x2c/0x108
+[38706.781115]  __handle_mm_fault+0x8c4/0xa68
+[38706.785204]  handle_mm_fault+0x1d8/0x330
+[38706.789120]  do_page_fault+0x160/0x4b0
+[38706.792863]  do_translation_fault+0x88/0xa0
+[38706.797038]  do_mem_abort+0x44/0x94
+[38706.800520]  el0_da+0x24/0x60
+[38706.803480]  el0t_64_sync_handler+0xb4/0x12c
+[38706.807743]  el0t_64_sync+0x178/0x17c
+[38706.811543] Mem-Info:
+[38706.813875] active_anon:435987 inactive_anon:15545 isolated_anon:0
+[38706.813875]  active_file:758 inactive_file:140 isolated_file:0
+[38706.813875]  unevictable:0 dirty:0 writeback:0
+[38706.813875]  slab_reclaimable:1935 slab_unreclaimable:6037
+[38706.813875]  mapped:817 shmem:1826 pagetables:1320
+[38706.813875]  sec_pagetables:0 bounce:0
+[38706.813875]  kernel_misc_reclaimable:0
+[38706.813875]  free:5891 free_pcp:552 free_cma:597
+[38706.853035] Node 0 active_anon:1743948kB inactive_anon:62180kB active_file:3392kB inactive_file:560kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:3492kB dirty:0kB writeback:0kB shmem:7304kB writeback_tmp:0kB kernel_stack:2640kB pagetables:5280kB sec_pagetables:0kB all_unreclaimable? yes
+[38706.880105] Node 0 DMA free:12392kB boost:0kB min:7664kB low:9580kB high:11496kB reserved_highatomic:0KB active_anon:843916kB inactive_anon:17704kB active_file:80kB inactive_file:128kB unevictable:0kB writepending:0kB present:969728kB managed:885448kB mlocked:0kB bounce:0kB free_pcp:972kB local_pcp:0kB free_cma:2012kB
+[38706.908370] lowmem_reserve[]: 0 983 983 983
+[38706.912610] Node 0 DMA32 free:9660kB boost:19600kB min:28316kB low:30492kB high:32668kB reserved_highatomic:0KB active_anon:900032kB inactive_anon:44476kB active_file:3652kB inactive_file:632kB unevictable:0kB writepending:0kB present:1048576kB managed:1007184kB mlocked:0kB bounce:0kB free_pcp:1516kB local_pcp:0kB free_cma:0kB
+[38706.941609] lowmem_reserve[]: 0 0 0 0
+[38706.945332] Node 0 DMA: 227*4kB (UMC) 155*8kB (UMC) 99*16kB (UMEC) 40*32kB (UMEC) 11*64kB (UMEC) 9*128kB (UE) 5*256kB (UE) 2*512kB (E) 2*1024kB (EC) 1*2048kB (U) 0*4096kB = 13268kB
+[38706.961563] Node 0 DMA32: 588*4kB (UME) 382*8kB (UME) 184*16kB (UME) 69*32kB (UME) 12*64kB (UME) 1*128kB (M) 0*256kB 0*512kB 0*1024kB 0*2048kB 0*4096kB = 11456kB
+[38706.976135] 2590 total pagecache pages
+[38706.979957] 0 pages in swap cache
+[38706.983324] Free swap  = 0kB
+[38706.986256] Total swap = 0kB
+[38706.989196] 504576 pages RAM
+[38706.992112] 0 pages HighMem/MovableOnly
+[38706.995974] 31418 pages reserved
+[38706.999242] 16384 pages cma reserved
+[38707.002861] Tasks state (memory values in pages):
+[38707.007638] [  pid  ]   uid  tgid total_vm      rss pgtables_bytes swapents oom_score_adj name
+[38707.016340] [    314]    81   314      369        0    32768        0             0 ubusd
+[38707.024607] [    380]     0   380      233       32    40960        0             0 askfirst
+[38707.033121] [    381]     0   381      233        0    36864        0             0 askfirst
+[38707.041614] [   1636]   514  1636      516       96    32768        0             0 logd
+[38707.049733] [   1692]     0  1692      999       96    40960        0             0 rpcd
+[38707.057857] [   2180]     0  2180      713        0    36864        0             0 hostapd
+[38707.066245] [   2181]     0  2181      713        0    36864        0             0 wpa_supplicant
+[38707.075228] [   2232]   101  2232     2514      224    49152        0             0 wpa_supplicant
+[38707.084207] [   2233]   101  2233     2564      224    49152        0             0 hostapd
+[38707.092579] [   2245]     0  2245      670      192    32768        0             0 netifd
+[38707.100871] [   2414]     0  2414      491        0    28672        0             0 odhcpd
+[38707.109163] [   2542]     0  2542      481       64    36864        0             0 uhttpd
+[38707.117452] [   2591]     0  2591      487       64    32768        0             0 dbus-daemon
+[38707.126177] [   2643] 65534  2643      576       64    32768        0             0 avahi-daemon
+[38707.135211] [   2689]     0  2689      415       64    32768        0             0 ModemManager-wr
+[38707.144411] [   2690]     0  2690      421       64    28672        0             0 ModemManager-mo
+[38707.153537] [   2703]     0  2703     3949      352    57344        0             0 ModemManager
+[38707.162396] [   3192]     0  3192      384        0    32768        0             0 fanctl.sh
+[38707.170993] [   3352]     0  3352     9610     1152   110592        0             0 smbd
+[38707.179208] [   3353]     0  3353     6475      352    86016        0             0 nmbd
+[38707.187359] [   3416]     0  3416     1909       96    45056        0             0 mmcli
+[38707.195587] [   3417]     0  3417      421       67    28672        0             0 ModemManager-mo
+[38707.204689] [   3456]     0  3456      713       27    40960        0             0 ntpd
+[38707.212855] [   3514]   123  3514      334        0    28672        0             0 ntpd
+[38707.221007] [   3713]     0  3713      283        0    28672        0             0 dropbear
+[38707.229499] [   4131]     0  4131     9182      424   106496        0             0 smbd-notifyd
+[38707.238333] [   4132]     0  4132     9180      424   106496        0             0 smbd-cleanupd
+[38707.247247] [   4227]     0  4227      713       23    32768        0             0 dnsmasq
+[38707.255673] [   4252]   453  4252     1404      288    36864        0             0 dnsmasq
+[38707.264072] [   4451]     0  4451      407      160    28672        0             0 fanctl-led-brea
+[38707.273152] [   4907]     0  4907      243        0    32768        0             0 wsdd2
+[38707.281416] [   6231]     0  6231      289       32    28672        0             0 dropbear
+[38707.289945] [   6356]     0  6356      337        0    32768        0             0 ash
+[38707.298030] [   6734]     0  6734   315628     6122   172032        0             0 v2raya
+[38707.306407] [   6896]     0  6896   748834   440312  3686400        0             0 xray
+[38707.314558] [  28818]     0 28818      384       33    28672        0             0 fanctl.sh
+[38707.323139] [  28819]     0 28819      377        0    32768        0             0 modeminfo
+[38707.331773] [  28820]     0 28820      367       32    28672        0             0 modeminfo
+[38707.340345] [  28821]     0 28821      367       32    28672        0             0 modeminfo
+[38707.348961] [  28822]     0 28822      367        0    28672        0             0 modeminfo
+[38707.357569] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0,global_oom,task_memcg=/,task=xray,pid=6896,uid=0
+[38707.369953] Out of memory: Killed process 6896 (xray) total-vm:2995336kB, anon-rss:1761120kB, file-rss:256kB, shmem-rss:0kB, UID:0 pgtables:3600kB oom_score_adj:0
+[38710.018478] usb 1-1.1: new full-speed USB device number 9 using xhci_hcd
+[38729.278557] usb 1-1.1: new full-speed USB device number 10 using xhci_hcd
+[38745.968630] usb 1-1.1: new full-speed USB device number 12 using xhci_hcd
+[38765.728786] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38770.048823] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38774.378848] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38778.708841] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38783.049061] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38784.298816] usb 1-1.1: new full-speed USB device number 13 using xhci_hcd
+[38804.038971] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38808.358973] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38812.679139] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38816.999143] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38821.329008] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38825.649175] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38829.969198] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38830.408968] usb 1-1.1: new full-speed USB device number 15 using xhci_hcd
+[38850.109133] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38854.429199] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38854.879065] usb 1-1.1: new full-speed USB device number 17 using xhci_hcd
+[38874.619248] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38875.059154] usb 1-1.1: new full-speed USB device number 19 using xhci_hcd
+[38892.539219] usb 1-1.1: new full-speed USB device number 21 using xhci_hcd
+[38912.289391] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38915.299329] usb 1-1.1: new full-speed USB device number 22 using xhci_hcd
+[38935.009483] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38939.349540] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38941.479892] usb 1-1.1: new full-speed USB device number 23 using xhci_hcd
+[38961.189595] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38965.519606] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[38967.659543] usb 1-1.1: new full-speed USB device number 24 using xhci_hcd
+[38984.339600] usb 1-1.1: new full-speed USB device number 26 using xhci_hcd
+[39004.049785] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39008.369796] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39012.699801] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39017.019744] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39021.349833] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39023.469755] usb 1-1.1: new full-speed USB device number 28 using xhci_hcd
+[39043.159934] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39047.490086] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39051.389872] usb 1-1.1: new full-speed USB device number 30 using xhci_hcd
+[39071.080048] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39075.430056] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39077.539980] usb 1-1.1: new full-speed USB device number 31 using xhci_hcd
+[39097.260152] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39099.370081] usb 1-1.1: new full-speed USB device number 33 using xhci_hcd
+[39116.880192] usb 1-1.1: new full-speed USB device number 35 using xhci_hcd
+[39136.140235] usb 1-1.1: new full-speed USB device number 37 using xhci_hcd
+[39155.870396] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39160.190410] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39160.630337] usb 1-1.1: new full-speed USB device number 39 using xhci_hcd
+[39180.350521] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39184.670520] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39188.990533] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39191.100455] usb 1-1.1: new full-speed USB device number 41 using xhci_hcd
+[39208.620551] usb 1-1.1: new full-speed USB device number 42 using xhci_hcd
+[39228.370711] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39230.510651] usb 1-1.1: new full-speed USB device number 43 using xhci_hcd
+[39248.870698] usb 1-1.1: new full-speed USB device number 45 using xhci_hcd
+[39264.730767] usb 1-1.1: new full-speed USB device number 46 using xhci_hcd
+[39283.100840] usb 1-1.1: new full-speed USB device number 47 using xhci_hcd
+[39302.841024] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39307.161025] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39311.481049] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39315.801079] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39316.240984] usb 1-1.1: new full-speed USB device number 48 using xhci_hcd
+[39335.961159] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39340.301169] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39340.741082] usb 1-1.1: new full-speed USB device number 50 using xhci_hcd
+[39360.451262] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39364.781291] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39369.101289] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39371.251213] usb 1-1.1: new full-speed USB device number 52 using xhci_hcd
+[39390.531309] usb 1-1.1: new full-speed USB device number 53 using xhci_hcd
+[39410.281457] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39414.621625] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39418.941640] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39423.271658] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39427.591682] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39431.921768] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39436.251741] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39440.591735] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39444.921750] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39449.251772] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39453.591794] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39457.911811] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39462.231826] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39466.551889] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39468.671634] usb 1-1.1: new full-speed USB device number 55 using xhci_hcd
+[39488.381809] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39492.701822] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39497.031833] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39501.361848] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39505.691918] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39506.921786] usb 1-1.1: new full-speed USB device number 56 using xhci_hcd
+[39526.601960] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39530.921977] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39532.151897] usb 1-1.1: new full-speed USB device number 57 using xhci_hcd
+[39551.872072] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39556.202089] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39560.532099] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39562.642041] usb 1-1.1: new full-speed USB device number 58 using xhci_hcd
+[39582.362231] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39586.692239] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39591.032231] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39595.372277] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39599.692271] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39600.132165] usb 1-1.1: new full-speed USB device number 59 using xhci_hcd
+[39618.532273] usb 1-1.1: new full-speed USB device number 60 using xhci_hcd
+[39638.293209] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39642.642472] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39646.972484] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39648.202399] usb 1-1.1: new full-speed USB device number 62 using xhci_hcd
+[39666.552492] usb 1-1.1: new full-speed USB device number 63 using xhci_hcd
+[39686.272784] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39690.642828] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39694.982721] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39698.882639] usb 1-1.1: new full-speed USB device number 65 using xhci_hcd
+[39717.272697] usb 1-1.1: new full-speed USB device number 66 using xhci_hcd
+[39733.912767] usb 1-1.1: new full-speed USB device number 67 using xhci_hcd
+[39749.873039] usb 1-1.1: device descriptor read/64, error -110
+[39769.733009] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39774.053036] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39778.373087] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39782.703071] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39783.942989] usb 1-1.1: new full-speed USB device number 68 using xhci_hcd
+[39803.653175] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39807.983171] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39810.983099] usb 1-1.1: new full-speed USB device number 69 using xhci_hcd
+[39830.693280] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39835.023291] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39839.353306] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39843.673328] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39847.993344] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39850.113282] usb 1-1.1: new full-speed USB device number 71 using xhci_hcd
+[39866.043550] usb 1-1.1: device descriptor read/64, error -110
+[39884.563423] usb 1-1.1: new full-speed USB device number 73 using xhci_hcd
+[39903.823486] usb 1-1.1: new full-speed USB device number 74 using xhci_hcd
+[39921.363585] usb 1-1.1: new full-speed USB device number 75 using xhci_hcd
+[39941.063755] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39943.173680] usb 1-1.1: new full-speed USB device number 77 using xhci_hcd
+[39961.653757] usb 1-1.1: new full-speed USB device number 78 using xhci_hcd
+[39981.383933] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39985.713955] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39990.033975] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39994.354004] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[39998.674018] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40002.994031] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40007.314045] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40011.634078] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40014.624002] usb 1-1.1: new full-speed USB device number 80 using xhci_hcd
+[40034.354179] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40034.794079] usb 1-1.1: new full-speed USB device number 81 using xhci_hcd
+[40052.304181] usb 1-1.1: new full-speed USB device number 82 using xhci_hcd
+[40071.604246] usb 1-1.1: new full-speed USB device number 84 using xhci_hcd
+[40091.324411] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40093.444339] usb 1-1.1: new full-speed USB device number 85 using xhci_hcd
+[40113.154495] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40117.474531] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40121.804565] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40126.144572] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40128.274497] usb 1-1.1: new full-speed USB device number 86 using xhci_hcd
+[40147.514579] usb 1-1.1: new full-speed USB device number 87 using xhci_hcd
+[40167.254759] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40171.584774] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40175.924799] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40177.154711] usb 1-1.1: new full-speed USB device number 88 using xhci_hcd
+[40196.834891] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40198.074802] usb 1-1.1: new full-speed USB device number 90 using xhci_hcd
+[40214.734878] usb 1-1.1: new full-speed USB device number 92 using xhci_hcd
+[40231.344950] usb 1-1.1: new full-speed USB device number 93 using xhci_hcd
+[40250.675037] usb 1-1.1: new full-speed USB device number 95 using xhci_hcd
+[40270.365227] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40274.685241] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40279.015257] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40281.125176] usb 1-1.1: new full-speed USB device number 97 using xhci_hcd
+[40300.845355] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40304.725280] usb 1-1.1: new full-speed USB device number 99 using xhci_hcd
+[40320.565354] usb 1-1.1: new full-speed USB device number 100 using xhci_hcd
+[40336.015631] usb 1-1.1: device descriptor read/64, error -110
+[40355.875579] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40360.215610] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40364.555642] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40368.435564] usb 1-1.1: new full-speed USB device number 101 using xhci_hcd
+[40388.135742] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40392.465802] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40393.705681] usb 1-1.1: new full-speed USB device number 102 using xhci_hcd
+[40413.395854] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40413.835766] usb 1-1.1: new full-speed USB device number 104 using xhci_hcd
+[40429.796047] usb 1-1.1: device descriptor read/64, error -110
+[40449.646016] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40453.976254] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40455.205957] usb 1-1.1: new full-speed USB device number 105 using xhci_hcd
+[40474.678414] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40477.666057] usb 1-1.1: new full-speed USB device number 106 using xhci_hcd
+[40497.416233] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40500.406180] usb 1-1.1: new full-speed USB device number 107 using xhci_hcd
+[40520.116331] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40524.466370] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40526.576256] usb 1-1.1: new full-speed USB device number 108 using xhci_hcd
+[40546.286455] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40550.616486] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40554.936491] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40559.276515] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40563.606533] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40567.936559] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40572.256617] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40576.576592] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40580.476525] usb 1-1.1: new full-speed USB device number 109 using xhci_hcd
+[40600.216697] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40600.666614] usb 1-1.1: new full-speed USB device number 111 using xhci_hcd
+[40620.356792] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40620.796703] usb 1-1.1: new full-speed USB device number 113 using xhci_hcd
+[40640.526890] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40644.856902] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40649.176922] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40653.496948] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40657.836958] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40662.166981] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40666.507004] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40670.837494] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40673.836945] usb 1-1.1: new full-speed USB device number 114 using xhci_hcd
+[40689.297222] usb 1-1.1: device descriptor read/64, error -110
+[40709.147195] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40713.477217] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40717.807248] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40722.147250] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40726.037183] usb 1-1.1: new full-speed USB device number 116 using xhci_hcd
+[40745.737365] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40748.727288] usb 1-1.1: new full-speed USB device number 117 using xhci_hcd
+[40768.447476] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40771.447392] usb 1-1.1: new full-speed USB device number 118 using xhci_hcd
+[40787.397666] usb 1-1.1: device descriptor read/64, error -110
+[40807.247645] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40807.687558] usb 1-1.1: new full-speed USB device number 120 using xhci_hcd
+[40827.427732] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40831.777758] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40836.097839] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40836.537689] usb 1-1.1: new full-speed USB device number 122 using xhci_hcd
+[40855.817787] usb 1-1.1: new full-speed USB device number 124 using xhci_hcd
+[40873.347856] usb 1-1.1: new full-speed USB device number 125 using xhci_hcd
+[40893.088040] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40897.408065] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40901.738080] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40903.858003] usb 1-1.1: new full-speed USB device number 126 using xhci_hcd
+[40919.308286] usb 1-1.1: device descriptor read/64, error -110
+[40939.178747] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40943.508269] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40947.828301] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40952.148307] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40956.468327] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40960.798365] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40961.238275] usb 1-1.1: new full-speed USB device number 127 using xhci_hcd
+[40980.908443] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40985.228462] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40989.548478] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[40990.778440] usb 1-1.1: new full-speed USB device number 4 using xhci_hcd
+[41010.538575] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41014.868607] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41019.188622] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41023.518650] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41024.748558] usb 1-1.1: new full-speed USB device number 5 using xhci_hcd
+[41044.458733] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41047.468664] usb 1-1.1: new full-speed USB device number 6 using xhci_hcd
+[41067.158840] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41070.168771] usb 1-1.1: new full-speed USB device number 8 using xhci_hcd
+[41084.418972] bcmgenet fd580000.ethernet eth0: Link is Down
+[41084.424760] br-lan: port 1(eth0) entered disabled state
+[41089.898947] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41094.218999] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41098.098895] usb 1-1.1: new full-speed USB device number 9 using xhci_hcd
+[41114.719058] usb 1-1.1: new full-speed USB device number 10 using xhci_hcd
+[41125.779056] icmp: detected local route for 192.168.5.1 during ICMP sending, src 192.168.5.246
+[41128.099387] bcmgenet fd580000.ethernet eth0: Link is Up - 1Gbps/Full - flow control rx/tx
+[41128.107625] br-lan: port 1(eth0) entered blocking state
+[41128.112889] br-lan: port 1(eth0) entered forwarding state
+[41134.439297] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41138.759316] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41143.089347] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41147.419361] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41151.289142] usb 1-1.1: new full-speed USB device number 12 using xhci_hcd
+[41170.999321] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41175.319414] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41179.649361] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41183.979392] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41184.419357] usb 1-1.1: new full-speed USB device number 14 using xhci_hcd
+[41202.789383] usb 1-1.1: new full-speed USB device number 16 using xhci_hcd
+[41222.519561] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41226.859583] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41231.189651] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41235.509626] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41239.839656] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41244.169671] usb usb2-port1: Cannot enable. Maybe the USB cable is bad?
+[41246.289583] usb 1-1.1: new full-speed USB device number 18 using xhci_hcd
+[41251.004966] ------------[ cut here ]------------
+[41251.009643] deprecated, use hwmon sysfs instead
+[41251.014206] WARNING: CPU: 0 PID: 24681 at drivers/firmware/raspberrypi.c:238 get_throttled_show+0x60/0x68
+[41251.023785] Modules linked in: brcmfmac_wcc(O) pppoe ppp_async option nft_fib_inet nf_flow_table_inet brcmfmac(O) usb_wwan rndis_host pppox ppp_mppe ppp_generic nft_tproxy nft_reject_ipv6 nft_reject_ipv4 nft_reject_inet nft_reject nft_redir nft_quota nft_numgen nft_nat nft_masq nft_log nft_limit nft_hash nft_fullcone(O) nft_flow_offload nft_fib_ipv6 nft_fib_ipv4 nft_fib nft_ct nft_chain_nat nf_tables nf_nat_tftp nf_nat_snmp_basic nf_nat_sip nf_nat_pptp nf_nat_irc nf_nat_h323 nf_nat_ftp nf_nat_amanda nf_nat nf_flow_table nf_conntrack_tftp nf_conntrack_snmp nf_conntrack_sip nf_conntrack_sane nf_conntrack_pptp nf_conntrack_netlink nf_conntrack_netbios_ns nf_conntrack_irc nf_conntrack_h323 nf_conntrack_ftp nf_conntrack_broadcast nf_conntrack_amanda nf_conntrack lzo cfg80211(O) cdc_ncm cdc_ether usbserial usbnet usbhid ums_usbat ums_sddr55 ums_sddr09 ums_karma ums_jumpshot ums_isd200 ums_freecom ums_datafab ums_cypress ums_alauda ts_kmp ts_fsm ts_bm slhc nfnetlink nf_tproxy_ipv6 nf_tproxy_ipv4 nf_reject_ipv6 nf_reject_ipv4
+[41251.023998]  nf_log_syslog nf_defrag_ipv6 nf_defrag_ipv4 macvlan lzo_rle lzo_decompress lzo_compress libcrc32c lan78xx hid_generic crc_ccitt compat(O) cdc_acm brcmutil(O) asn1_decoder spi_bcm2835aux spi_bcm2835 ntfs3 snd_bcm2835(C) hid evdev i2c_brcmstb i2c_bcm2835 i2c_dev snd_rawmidi snd_seq_device snd_pcm_oss snd_pcm_dmaengine snd_mixer_oss snd_hwdep snd_compress snd_pcm snd_timer snd soundcore nls_utf8 crypto_user algif_skcipher algif_rng algif_hash algif_aead af_alg sha1_generic arc4 crypto_acompress nls_iso8859_1 nls_cp437 r8169 vfat fat exfat realtek hwmon microchip
+[41251.164897] CPU: 0 PID: 24681 Comm: cat Tainted: G         C O       6.6.133 #0
+[41251.172202] Hardware name: Raspberry Pi 4 Model B Rev 1.4 (DT)
+[41251.178028] pstate: 80400005 (Nzcv daif +PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[41251.184984] pc : get_throttled_show+0x60/0x68
+[41251.189335] lr : get_throttled_show+0x60/0x68
+[41251.193685] sp : ffffffc0868dba60
+[41251.196992] x29: ffffffc0868dba60 x28: 0000000000400cc0 x27: 000000007ffff000
+[41251.204126] x26: ffffff804128f640 x25: 0000000000000000 x24: ffffffc0868dbbf8
+[41251.211260] x23: ffffff805d1a4000 x22: ffffff8045baa240 x21: ffffff804018c810
+[41251.218393] x20: ffffff804032bb80 x19: ffffff805d1a4000 x18: 0000000000000349
+[41251.225526] x17: 0000000000000000 x16: 0000000000000000 x15: ffffffc0810f4838
+[41251.232659] x14: 00000000000009db x13: 0000000000000349 x12: 00000000ffffffea
+[41251.239793] x11: 00000000ffffefff x10: ffffffc08114c838 x9 : ffffffc0810f47e0
+[41251.246926] x8 : 0000000000017fe8 x7 : c0000000ffffefff x6 : 0000000000000001
+[41251.254059] x5 : ffffff807fb54910 x4 : 0000000000000000 x3 : 0000000000000027
+[41251.261191] x2 : 0000000000000027 x1 : 0000000000000023 x0 : 0000000000000023
+[41251.268324] Call trace:
+[41251.270762]  get_throttled_show+0x60/0x68
+[41251.274766]  dev_attr_show+0x20/0x6c
+[41251.278337]  sysfs_kf_seq_show+0x90/0x138
+[41251.282341]  kernfs_seq_show+0x2c/0x38
+[41251.286086]  seq_read_iter+0xe0/0x484
+[41251.289743]  kernfs_fop_read_iter+0x160/0x1cc
+[41251.294096]  copy_splice_read+0x140/0x24c
+[41251.298098]  vfs_splice_read+0xac/0x10c
+[41251.301926]  splice_direct_to_actor+0x94/0x270
+[41251.306361]  do_splice_direct+0x80/0xbc
+[41251.310189]  do_sendfile+0x30c/0x47c
+[41251.313759]  __arm64_sys_sendfile64+0x13c/0x170
+[41251.318283]  invoke_syscall.constprop.0+0x5c/0x108
+[41251.323070]  do_el0_svc+0x40/0xc8
+[41251.326379]  el0_svc+0x28/0xdc
+[41251.329427]  el0t_64_sync_handler+0x120/0x12c
+[41251.333777]  el0t_64_sync+0x178/0x17c
+[41251.337433] ---[ end trace 0000000000000000 ]---

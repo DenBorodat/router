@@ -1,0 +1,15 @@
+{
+	"luci-app-fanctl": {
+		"description": "Router Control: fanctl, modem-watchdog, LEDs, button",
+		"read": {
+			"ubus": {
+				"fanctl": [ "status", "logs" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"fanctl": [ "set_config", "action" ]
+			}
+		}
+	}
+}

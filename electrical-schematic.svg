@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1060" viewBox="0 0 1400 1060">
+  <defs>
+    <style>
+      .box{fill:#f8fafc;stroke:#1e293b;stroke-width:2}.power{fill:#fff7ed;stroke:#c2410c;stroke-width:2}.modem{fill:#eff6ff;stroke:#1d4ed8;stroke-width:2}.wire{fill:none;stroke:#334155;stroke-width:3}.sig{fill:none;stroke:#7c3aed;stroke-width:3}.pwr{fill:none;stroke:#dc2626;stroke-width:4}.gnd{fill:none;stroke:#111827;stroke-width:3}.note{fill:#fef2f2;stroke:#dc2626;stroke-width:2}.t{font:18px Arial,sans-serif;fill:#0f172a}.small{font:15px Arial,sans-serif;fill:#334155}.title{font:bold 28px Arial,sans-serif;fill:#0f172a}.head{font:bold 20px Arial,sans-serif;fill:#0f172a}.pin{font:bold 16px Consolas,monospace;fill:#6d28d9}
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#334155"/></marker>
+  </defs>
+  <rect width="1400" height="1060" fill="white"/>
+  <text x="40" y="45" class="title">Роутер Raspberry Pi 4 + Fibocom L860 — электрическая схема</text>
+
+  <rect x="45" y="90" width="350" height="630" rx="14" class="box"/>
+  <text x="135" y="125" class="head">Raspberry Pi 4</text>
+  <text x="70" y="170" class="pin">pin 12 · GPIO18 / PWM0</text>
+  <text x="70" y="230" class="pin">pin 18 · GPIO24 / TACH</text>
+  <text x="70" y="310" class="pin">pin 13 · GPIO27 / NET LED</text>
+  <text x="70" y="370" class="pin">pin 22 · GPIO25 / FAULT LED</text>
+  <text x="70" y="430" class="pin">pin 16 · GPIO23 / HEARTBEAT</text>
+  <text x="70" y="510" class="pin">pin 1 · +3V3</text>
+  <text x="70" y="570" class="pin">pin 6 · GND</text>
+  <text x="70" y="650" class="pin">USB 3 DATA + GND</text>
+  <text x="70" y="695" class="pin">pin 11 · GPIO17 / BUTTON</text>
+
+  <rect x="480" y="90" width="360" height="225" rx="14" class="box"/>
+  <text x="585" y="125" class="head">Вентилятор 5 В</text>
+  <text x="505" y="165" class="t">GPIO18 — R1 150 Ω — Gate Q1</text>
+  <text x="505" y="198" class="t">R2 10 kΩ: Gate → GND</text>
+  <text x="505" y="231" class="t">Q1 AO3400A: low-side PWM</text>
+  <text x="505" y="264" class="t">D1 SS14: анод к Drain, катод к +5V</text>
+  <text x="505" y="297" class="t">C1 470 µF + C2 100 nF возле FAN</text>
+  <path d="M395 165 H480" class="sig"/>
+
+  <rect x="480" y="350" width="360" height="120" rx="14" class="box"/>
+  <text x="595" y="385" class="head">Тахометр</text>
+  <text x="505" y="420" class="t">FAN TACH → GPIO24</text>
+  <text x="505" y="452" class="t">R3 10 kΩ: TACH → +3V3</text>
+  <path d="M395 225 H445 V410 H480" class="sig"/>
+  <path d="M395 505 H430 V445 H480" class="pwr"/>
+
+  <rect x="480" y="505" width="360" height="205" rx="14" class="box"/>
+  <text x="610" y="540" class="head">Индикация</text>
+  <text x="505" y="580" class="t">GPIO27 — 330 Ω — LED NET — GND</text>
+  <text x="505" y="625" class="t">GPIO25 — 330 Ω — LED FAULT — GND</text>
+  <text x="505" y="670" class="t">GPIO23 — 330 Ω — LED HEART — GND</text>
+  <path d="M395 305 H455 V575 H480" class="sig"/>
+  <path d="M395 365 H445 V620 H480" class="sig"/>
+  <path d="M395 425 H435 V665 H480" class="sig"/>
+
+  <rect x="925" y="90" width="420" height="265" rx="14" class="modem"/>
+  <text x="1005" y="125" class="head">BJD ZYX-SMP12 VER2.0</text>
+  <text x="960" y="165" class="t">USB 3.0 → M.2 B-key + Nano-SIM</text>
+  <text x="960" y="205" class="t">Fibocom L860 (8087:095a)</text>
+  <text x="960" y="245" class="t">USB-C AUX: отдельные стабильные 5 В</text>
+  <text x="960" y="285" class="t">Рекомендуемый запас источника: ≥ 2 А</text>
+  <text x="960" y="325" class="small">Точный предел платы уточнить у производителя</text>
+  <path d="M395 645 H905 V190 H925" class="wire" marker-end="url(#arrow)"/>
+
+  <rect x="925" y="400" width="420" height="140" rx="14" class="power"/>
+  <text x="1040" y="438" class="head">Питание Raspberry Pi</text>
+  <text x="960" y="478" class="t">Качественный БП 5,1 В / 3 А</text>
+  <text x="960" y="512" class="t">→ штатный USB-C Raspberry Pi 4</text>
+  <path d="M925 480 H875 V760 H220 V720" class="pwr" marker-end="url(#arrow)"/>
+
+  <rect x="925" y="585" width="420" height="150" rx="14" class="note"/>
+  <text x="975" y="622" class="head">ОБЯЗАТЕЛЬНАЯ ПРОВЕРКА VBUS</text>
+  <text x="950" y="660" class="t">Если AUX 5 В и USB VBUS соединены:</text>
+  <text x="950" y="696" class="t">разорвать VBUS в USB-кабеле данных.</text>
+  <path d="M1135 355 V585" class="pwr" stroke-dasharray="12 8"/>
+  <line x1="1105" y1="530" x2="1165" y2="570" stroke="#dc2626" stroke-width="7"/>
+  <line x1="1165" y1="530" x2="1105" y2="570" stroke="#dc2626" stroke-width="7"/>
+
+  <rect x="925" y="780" width="420" height="130" rx="14" class="box"/>
+  <text x="1045" y="817" class="head">Системная кнопка</text>
+  <text x="950" y="855" class="t">+3V3 — R7 10 kΩ — GPIO17</text>
+  <text x="950" y="890" class="t">GPIO17 — SW1 (NO) — GND</text>
+  <path d="M395 690 H900 V850 H925" class="sig"/>
+
+  <path d="M395 565 H875" class="gnd"/>
+  <text x="610" y="965" class="head">Единая сигнальная земля: Raspberry Pi · Q1 · вентилятор · BJD</text>
+  <path d="M220 720 V940 H1135 V910" class="gnd"/>
+  <text x="40" y="1025" class="small">Ревизия схемы: 2026-10-25 · GPIO соответствуют fanctl.sh · после холодного запуска ожидается vcgencmd get_throttled = 0x0</text>
+</svg>
