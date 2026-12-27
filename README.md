@@ -155,9 +155,7 @@ reboot
 │   ├── menu.d/luci-app-fanctl.json   # пункт меню System → Router Control
 │   └── view/fanctl/overview.js       # LuCI JS-страница
 ├── ELECTRICAL-SCHEMATIC.md           # схема подключения и перечень элементов
-├── electrical-schematic.svg          # графическая схема
-├── dmesg-modem-failure.txt           # пример лога инцидента (отвал USB/xHCI + OOM)
-└── logread-modem-failure.txt         # пример лога инцидента
+└── electrical-schematic.svg          # графическая схема
 ```
 
 ---
