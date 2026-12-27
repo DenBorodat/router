@@ -63,6 +63,9 @@ var FIELD_DEFS = [
 	[ 'hysteresis', 'Гистерезис, %', 'number' ],
 	[ 'interval', 'Интервал опроса, с', 'number' ],
 	[ 'temp_filter', 'Сглаживание температуры (EMA, 1 = выкл)', 'number' ],
+	[ 'net_probe_timeout', 'Таймаут проверки сайта, с', 'number' ],
+	[ 'rus_check_hosts', 'Российские сайты белого списка (через пробел)', 'text' ],
+	[ 'global_check_hosts', 'Зарубежные сайты для контроля (через пробел)', 'text' ],
 	[ 'tach_fail_limit', 'Порог отказа тахометра, проверок', 'number' ],
 	[ 'fan_restart_on_fault', 'Разгонный импульс при отказе вентилятора', 'checkbox' ],
 	[ 'wd_boot_grace', 'Watchdog: пауза после загрузки, с', 'number' ],
@@ -122,6 +125,7 @@ return view.extend({
 		addRow(modemTbl, 'iface', 'LTE-интерфейс');
 		addRow(modemTbl, 'ip', 'IP-адреса');
 		addRow(modemTbl, 'internet', 'Доступ в интернет');
+		addRow(modemTbl, 'net_mode', 'Режим сети');
 		addRow(modemTbl, 'led_net', 'LED сети');
 
 		var wdTbl = E('table', { 'class': 'table' });
@@ -156,6 +160,11 @@ return view.extend({
 			setText('ip', ips.length ? ips.join(', ') : '—');
 			setText('internet', parseInt(s.internet_up, 10) === 1 ? 'есть' : 'нет');
 			refs.internet.style.color = parseInt(s.internet_up, 10) === 1 ? '#27ae60' : '#c0392b';
+			var modeText = 'нет сети';
+			if (s.net_mode === 'online') modeText = 'обычный интернет';
+			else if (s.net_mode === 'whitelist') modeText = 'белый список (только российские сайты)';
+			setText('net_mode', modeText);
+			refs.net_mode.style.color = s.net_mode === 'whitelist' ? '#e67e22' : '';
 			setText('led_net', s.led_net_state || '—');
 
 			setText('wd_enabled', parseInt(s.wd_enabled, 10) === 1 ? 'да' : 'нет');
@@ -229,6 +238,13 @@ return view.extend({
 					if (String(val) === opt) o.selected = true;
 					input.appendChild(o);
 				});
+			} else if (type === 'text') {
+				input = E('input', {
+					'type': 'text',
+					'class': 'cbi-input-text',
+					'style': 'width: 100%;'
+				});
+				input.value = (val === undefined || val === null) ? '' : String(val);
 			} else {
 				input = E('input', {
 					'type': 'number',

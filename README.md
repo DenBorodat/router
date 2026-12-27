@@ -194,8 +194,18 @@ reboot
 - **watchdog тахометра**: раз в `tach_check_every` циклов `gpiomon` ждёт импульс
   `tach_timeout` с; после `tach_fail_limit` неудач загорается LED отказа и пишется
   `daemon.err`; при восстановлении вращения индикатор гаснет сам;
-- **LED сети**: опрос `ping` по `internet_hosts`; состояние меняется только после
-  `internet_fail_limit`/`internet_ok_limit` подряд (одна потерянная ICMP не мигает);
+- **LED сети и проверка доступности**: скрипт проверяет HTTP(S)-доступность российских
+  сайтов из белого списка (`rus_check_hosts`, по умолчанию `ya.ru mail.ru vk.com gosuslugi.ru`)
+  и зарубежных контрольных сайтов (`global_check_hosts`, по умолчанию
+  `example.com github.com wikipedia.org`). DNS Google/Cloudflare больше не используются.
+  Режимы:
+  - `online` — доступны российские и/или зарубежные сайты: LED горит постоянно;
+  - `whitelist` — российские сайты доступны, зарубежные нет (режим белого списка):
+    LED мигает паттерном **три коротких вспышки — пауза — три коротких вспышки**;
+  - `offline` — недоступны ни те, ни другие: LED «дышит» (плавное мигание).
+
+  Смена режима применяется после `internet_fail_limit`/`internet_ok_limit` подряд
+  (одна неудачная проверка не дёргает LED). Таймаут проверки — `net_probe_timeout`;
 - **LED heartbeat**: двойная вспышка, пока жив демон;
 - **кнопка**: 3 коротких нажатия (окно `button_triple_window_ms`) — `/sbin/reboot`,
   удержание `button_hold_seconds` — `/sbin/poweroff`;

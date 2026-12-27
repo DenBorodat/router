@@ -60,8 +60,11 @@ MODEM_VID="8087"
 MODEM_PID="095a"
 MODEM_IFACE="LTE"
 
-INTERNET_CHECK_HOSTS="1.1.1.1 8.8.8.8"
-INTERNET_PING_TIMEOUT=1
+# Проверка сети: российские сайты из "белого списка" и зарубежные (контроль).
+# Если российские доступны, а зарубежные нет — режим "белого списка".
+RUS_CHECK_HOSTS="ya.ru mail.ru vk.com gosuslugi.ru"
+GLOBAL_CHECK_HOSTS="example.com github.com wikipedia.org"
+NET_PROBE_TIMEOUT=2
 INTERNET_FAIL_LIMIT=2
 INTERNET_OK_LIMIT=2
 
@@ -125,10 +128,12 @@ load_config() {
     MODEM_PID=$(cfg_str modem_pid "$MODEM_PID")
     MODEM_IFACE=$(cfg_str modem_iface "$MODEM_IFACE")
 
-    INTERNET_CHECK_HOSTS=$(cfg_str internet_hosts "$INTERNET_CHECK_HOSTS")
-    INTERNET_PING_TIMEOUT=$(cfg_int internet_ping_timeout "$INTERNET_PING_TIMEOUT")
+    RUS_CHECK_HOSTS=$(cfg_str rus_check_hosts "$RUS_CHECK_HOSTS")
+    GLOBAL_CHECK_HOSTS=$(cfg_str global_check_hosts "$GLOBAL_CHECK_HOSTS")
+    NET_PROBE_TIMEOUT=$(cfg_int net_probe_timeout "$NET_PROBE_TIMEOUT")
     INTERNET_FAIL_LIMIT=$(cfg_int internet_fail_limit "$INTERNET_FAIL_LIMIT")
     INTERNET_OK_LIMIT=$(cfg_int internet_ok_limit "$INTERNET_OK_LIMIT")
+    [ "$NET_PROBE_TIMEOUT" -lt 1 ] && NET_PROBE_TIMEOUT=1
 
     [ "$TEMP_FILTER" -lt 1 ] && TEMP_FILTER=1
     [ "$TACH_CHECK_EVERY" -lt 1 ] && TACH_CHECK_EVERY=1
@@ -281,13 +286,48 @@ modem_field() {
     echo "$1" | jsonfilter -e "$2" 2>/dev/null
 }
 
-internet_is_up() {
-    for host in $INTERNET_CHECK_HOSTS; do
-        if ping -c 1 -W "$INTERNET_PING_TIMEOUT" "$host" >/dev/null 2>&1; then
+# Проверка доступности одного сайта. Предпочитаем HTTP(S): ICMP часто
+# фильтруется, а HTTPS-запрос показывает реальную доступность ресурса.
+probe_host() {
+    host="$1"
+    url="https://$host/"
+    if command -v curl >/dev/null 2>&1; then
+        curl -ksSL --max-time "$NET_PROBE_TIMEOUT" -o /dev/null "$url" >/dev/null 2>&1 && return 0
+    elif command -v uclient-fetch >/dev/null 2>&1; then
+        uclient-fetch -q -T "$NET_PROBE_TIMEOUT" -O /dev/null --no-check-certificate "$url" >/dev/null 2>&1 && return 0
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q -T "$NET_PROBE_TIMEOUT" -O /dev/null "$url" >/dev/null 2>&1 && return 0
+    else
+        ping -c 1 -W "$NET_PROBE_TIMEOUT" "$host" >/dev/null 2>&1 && return 0
+    fi
+    return 1
+}
+
+hosts_reachable() {
+    for host in $1; do
+        if probe_host "$host"; then
             return 0
         fi
     done
     return 1
+}
+
+# online   — есть обычный интернет (доступны российские и/или зарубежные сайты);
+# whitelist — доступны российские сайты, но зарубежные недоступны;
+# offline  — недоступны ни российские, ни зарубежные сайты.
+detect_net_mode() {
+    rus=0
+    glob=0
+    hosts_reachable "$RUS_CHECK_HOSTS" && rus=1
+    hosts_reachable "$GLOBAL_CHECK_HOSTS" && glob=1
+
+    if [ "$rus" -eq 1 ] && [ "$glob" -eq 0 ]; then
+        echo whitelist
+    elif [ "$rus" -eq 1 ] || [ "$glob" -eq 1 ]; then
+        echo online
+    else
+        echo offline
+    fi
 }
 
 # ---------- GPIO sysfs ----------
@@ -401,26 +441,56 @@ led_net_blink_start() {
     echo $! > "$LED_NET_BLINK_PID_FILE"
 }
 
-led_net_set_state() {  # on|off|blink
+# Режим "белого списка": три коротких вспышки — пауза — три коротких вспышки...
+led_net_triple_start() {
+    path="$(gpio_sysfs_path "$LED_NET_GPIO")/value"
+    if [ -x "$LED_BREATHE_HELPER" ] && command -v lua >/dev/null 2>&1; then
+        "$LED_BREATHE_HELPER" "$path" triple &
+        echo $! > "$LED_NET_BLINK_PID_FILE"
+        return
+    fi
+
+    (
+        while true; do
+            i=0
+            while [ "$i" -lt 3 ]; do
+                led_raw_set "$LED_NET_GPIO" 1
+                sleep_ms 120
+                led_raw_set "$LED_NET_GPIO" 0
+                sleep_ms 120
+                i=$((i + 1))
+            done
+            sleep_ms 800
+        done
+    ) &
+    echo $! > "$LED_NET_BLINK_PID_FILE"
+}
+
+led_net_set_state() {  # on|off|blink|whitelist
     want="$1"
     have=$(cat "$LED_NET_STATE_FILE" 2>/dev/null)
     if [ "$want" = "$have" ]; then
         LED_NET_CURRENT="$want"
-        # Если фоновый хелпер мигания умер, перезапускаем его, а не оставляем LED погасшим.
-        if [ "$want" = "blink" ]; then
+        # Если фоновый хелпер анимации умер, перезапускаем его, а не оставляем LED погасшим.
+        if [ "$want" = "blink" ] || [ "$want" = "whitelist" ]; then
             pid=$(cat "$LED_NET_BLINK_PID_FILE" 2>/dev/null)
             if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then
                 led_net_blink_stop
-                led_net_blink_start
+                if [ "$want" = "whitelist" ]; then
+                    led_net_triple_start
+                else
+                    led_net_blink_start
+                fi
             fi
         fi
         return
     fi
 
     case "$want" in
-        on)    led_net_blink_stop; led_raw_set "$LED_NET_GPIO" 1 ;;
-        off)   led_net_blink_stop; led_raw_set "$LED_NET_GPIO" 0 ;;
-        blink) led_net_blink_stop; led_net_blink_start ;;
+        on)        led_net_blink_stop; led_raw_set "$LED_NET_GPIO" 1 ;;
+        off)       led_net_blink_stop; led_raw_set "$LED_NET_GPIO" 0 ;;
+        blink)     led_net_blink_stop; led_net_blink_start ;;
+        whitelist) led_net_blink_stop; led_net_triple_start ;;
     esac
     echo "$want" > "$LED_NET_STATE_FILE"
     LED_NET_CURRENT="$want"
@@ -489,6 +559,7 @@ write_status() {
         echo "MODEM_PRESENT=${modem_present:-0}"
         echo "MODEM_TEMP=${modem_c:-0}"
         echo "NET_UP=${net_up:-0}"
+        echo "NET_MODE=${net_mode:-offline}"
         echo "LED_NET_STATE=${LED_NET_CURRENT:-off}"
     } > "$tmp" 2>/dev/null && mv "$tmp" "$STATUS_FILE"
 }
@@ -541,8 +612,9 @@ cpu_filt=""
 modem_present=0
 modem_c=0
 net_up=0
-net_ok=0
-net_fail=0
+net_mode="offline"
+net_candidate=""
+net_candidate_count=0
 modem_label="n/a"
 reg="?"
 last_modem_err=""
@@ -571,36 +643,48 @@ while true; do
             [ -z "$reg" ] && reg="?"
         fi
 
-        # Дебаунс проверки интернета: одна потерянная ICMP-пакета не должна
-        # переводить LED в мигание.
-        if internet_is_up; then
-            net_fail=0
-            net_ok=$((net_ok + 1))
-            if [ "$net_up" -eq 0 ] && [ "$net_ok" -ge "$INTERNET_OK_LIMIT" ]; then
-                net_up=1
-            fi
+        # Дебаунс режима сети: одна неудачная проверка не должна дёргать LED.
+        probe_mode=$(detect_net_mode)
+        if [ "$probe_mode" = "$net_mode" ]; then
+            net_candidate=""
+            net_candidate_count=0
         else
-            net_ok=0
-            net_fail=$((net_fail + 1))
-            if [ "$net_up" -eq 1 ] && [ "$net_fail" -ge "$INTERNET_FAIL_LIMIT" ]; then
-                net_up=0
+            if [ "$probe_mode" = "$net_candidate" ]; then
+                net_candidate_count=$((net_candidate_count + 1))
+            else
+                net_candidate="$probe_mode"
+                net_candidate_count=1
+            fi
+            limit="$INTERNET_OK_LIMIT"
+            [ "$probe_mode" = "online" ] || limit="$INTERNET_FAIL_LIMIT"
+            if [ "$net_candidate_count" -ge "$limit" ]; then
+                log "сеть: ${net_mode} -> ${probe_mode}"
+                net_mode="$probe_mode"
+                net_candidate=""
+                net_candidate_count=0
             fi
         fi
 
-        if [ "$net_up" -eq 1 ]; then
-            led_net_set_state on
-        else
-            led_net_set_state blink
-        fi
+        case "$net_mode" in
+            online)    led_net_set_state on ;;
+            whitelist) led_net_set_state whitelist ;;
+            *)         led_net_set_state blink ;;
+        esac
     else
         modem_present=0
         modem_c=0
         modem_label="n/a"
         reg="?"
-        net_up=0
-        net_ok=0
-        net_fail=0
+        net_mode="offline"
+        net_candidate=""
+        net_candidate_count=0
         led_net_set_state off
+    fi
+
+    if [ "$net_mode" = "offline" ]; then
+        net_up=0
+    else
+        net_up=1
     fi
 
     # --- температура CPU, сглаживание и расчёт оборотов ---

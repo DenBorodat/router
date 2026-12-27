@@ -6,7 +6,7 @@ local path = arg[1]
 local mode = arg[2] or "breathe"
 if not path then
     io.stderr:write(
-        "usage: fanctl-led-breathe.lua /sys/class/gpio/gpioN/value [breathe|heartbeat]\n"
+        "usage: fanctl-led-breathe.lua /sys/class/gpio/gpioN/value [breathe|heartbeat|triple]\n"
     )
     os.exit(1)
 end
@@ -80,6 +80,17 @@ elseif mode == "breathe" then
                 pwm_frame(on_us)
             end
         end
+    end
+elseif mode == "triple" then
+    -- Режим "белого списка": три коротких вспышки — пауза — три коротких вспышки.
+    while true do
+        for _ = 1, 3 do
+            write_value("1")
+            sleep_us(120000)
+            write_value("0")
+            sleep_us(120000)
+        end
+        sleep_us(800000)
     end
 else
     io.stderr:write("unknown LED mode: " .. mode .. "\n")

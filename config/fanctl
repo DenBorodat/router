@@ -36,7 +36,9 @@ config fanctl 'main'
 	option modem_pid '095a'
 	option modem_iface 'LTE'
 
-	option internet_hosts '1.1.1.1 8.8.8.8'
-	option internet_ping_timeout '1'
+	# Российские сайты "белого списка" и зарубежные сайты для контроля режима.
+	option rus_check_hosts 'ya.ru mail.ru vk.com gosuslugi.ru'
+	option global_check_hosts 'example.com github.com wikipedia.org'
+	option net_probe_timeout '2'
 	option internet_fail_limit '2'
 	option internet_ok_limit '2'

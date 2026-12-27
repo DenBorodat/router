@@ -18,7 +18,7 @@ is_uint() {
 
 do_status() {
 	local cpu_raw cpu_filt duty fan_fail fan_fault tach_en
-	local modem_present net_up led_net
+	local modem_present net_up net_mode led_net
 	local wd_present wd_absent wd_attempts wd_last wd_last_time wd_enabled wd_aux wd_mode wd_reboot_on_fail wd_reboots
 	local load mem_total mem_avail swap_total swap_free uptime
 	local iface iface_json iface_up ip4 ip6 apn
@@ -31,6 +31,7 @@ do_status() {
 	tach_en=$(state_val TACH_ENABLED "$STATUS_FILE"); tach_en=${tach_en:-0}
 	modem_present=$(state_val MODEM_PRESENT "$STATUS_FILE"); modem_present=${modem_present:-0}
 	net_up=$(state_val NET_UP "$STATUS_FILE"); net_up=${net_up:-0}
+	net_mode=$(state_val NET_MODE "$STATUS_FILE"); net_mode=${net_mode:-offline}
 	led_net=$(state_val LED_NET_STATE "$STATUS_FILE"); led_net=${led_net:-off}
 
 	wd_present=$(state_val PRESENT "$WD_STATE_FILE"); wd_present=${wd_present:-0}
@@ -85,6 +86,7 @@ do_status() {
 	json_add_int tach_enabled "$tach_en"
 	json_add_int modem_present "$modem_present"
 	json_add_int internet_up "$net_up"
+	json_add_string net_mode "$net_mode"
 	json_add_string led_net_state "$led_net"
 
 	json_add_string iface "$iface"
@@ -119,6 +121,9 @@ do_status() {
 	json_add_string led_net_blink_ms "$(uci_get fanctl.main.led_net_blink_ms)"
 	json_add_string internet_fail_limit "$(uci_get fanctl.main.internet_fail_limit)"
 	json_add_string internet_ok_limit "$(uci_get fanctl.main.internet_ok_limit)"
+	json_add_string net_probe_timeout "$(uci_get fanctl.main.net_probe_timeout)"
+	json_add_string rus_check_hosts "$(uci_get fanctl.main.rus_check_hosts)"
+	json_add_string global_check_hosts "$(uci_get fanctl.main.global_check_hosts)"
 	json_add_string wd_boot_grace "$(uci_get modem-watchdog.main.boot_grace)"
 	json_add_string wd_absent_timeout "$(uci_get modem-watchdog.main.absent_timeout)"
 	json_add_string wd_recovery_mode "$(uci_get modem-watchdog.main.recovery_mode)"
@@ -172,7 +177,8 @@ do_set_config() {
 		case "$k" in
 			cpu_tmin|cpu_tmax|min_duty|max_duty|hysteresis|interval|temp_filter|\
 			tach_fail_limit|tach_check_every|tach_timeout|\
-			fan_restart_on_fault|led_net_blink_ms|internet_fail_limit|internet_ok_limit)
+			fan_restart_on_fault|led_net_blink_ms|internet_fail_limit|internet_ok_limit|\
+			net_probe_timeout)
 				is_uint "$v" || continue
 				[ "$k" = "fan_restart_on_fault" ] && { case "$v" in 0|1) ;; *) continue ;; esac; }
 				[ "$k" = "min_duty" ] || [ "$k" = "max_duty" ] && { is_uint "$v" && [ "$v" -le 100 ] || continue; }
@@ -195,6 +201,10 @@ do_set_config() {
 			wd_aux_power_active|wd_reboot_on_failure)
 				case "$v" in 0|1) ;; *) continue ;; esac
 				set_uci_key modem-watchdog main "${k#wd_}" "$v" || rc=1
+				;;
+			rus_check_hosts|global_check_hosts)
+				printf '%s' "$v" | grep -qE '^[A-Za-z0-9._ -]+$' || continue
+				set_uci_key fanctl main "$k" "$v" || rc=1
 				;;
 			*)
 				;;
