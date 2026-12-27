@@ -39,16 +39,32 @@
 1. Запишите `ext4-factory` образ OpenWrt 25.12.x на карту/SSD (Etcher, Rufus, dd).
 2. Загрузите Raspberry Pi, подключитесь по SSH (`ssh root@192.168.1.1`, задайте пароль).
 3. Убедитесь, что роутер видит интернет (`ping 1.1.1.1`, `apk update` работает).
-4. Скопируйте/скачайте репозиторий и запустите установщик:
+4. Скопируйте/скачайте скрипт и запустите его **интерактивно** (SSH-сессия с терминалом):
 
 ```sh
 # вариант A: из клона/скопированной папки
 cd /tmp/router
 sh install.sh --apn=internet
 
-# вариант B: напрямую с GitHub
+# вариант B: скачать скрипт и запустить
 wget -O /tmp/install.sh https://raw.githubusercontent.com/DenBorodat/router/main/install.sh
 sh /tmp/install.sh --apn=internet
+```
+
+Скрипт работает поэтапно и на каждом запуске заново проходит проверки:
+
+1. Проверяет размер корневого раздела. Если он меньше 1 ГиБ — предлагает увеличить.
+2. Если поддержка модема ещё не установлена — предлагает установить XMM-стек,
+   LTE-интерфейс и панели мониторинга. После установки (в интерактивном режиме)
+   **останавливается**, чтобы можно было отдельно проверить работу модема в LuCI.
+3. При повторном запуске снова проверяет rootfs, видит установленную поддержку модема
+   и предлагает установить остальной функционал (fanctl, LED, кнопка, modem-watchdog,
+   zram, LuCI Router Control) либо завершить работу.
+
+Для неинтерактивной установки всего подряд (pipe, редирект или `--all`):
+
+```sh
+wget -O - https://raw.githubusercontent.com/DenBorodat/router/main/install.sh | sh
 ```
 
 Параметры:
@@ -60,6 +76,7 @@ sh /tmp/install.sh --apn=internet
 | `--rootfs-mb=N` | `1024` | целевой размер корневого раздела, МБ |
 | `--skip-expand` | — | не менять таблицу разделов |
 | `--no-4iceg` | — | не ставить панели 4IceG |
+| `--all` | — | без вопросов выполнить все этапы подряд |
 | `--reboot` | — | перезагрузить в конце |
 
 Установщик идемпотентен: повторный запуск безопасен.
@@ -71,27 +88,26 @@ sh /tmp/install.sh --apn=internet
 
 ---
 
-## 3. Что делает `install.sh`
+## 3. Этапы установки
 
-1. **Расширяет корневой ext4-раздел** до 1 ГиБ (`sfdisk --no-reread`, `partx -u`,
-   `resize2fs` online; при необходимости — одноразовый boot-скрипт `/etc/init.d/router-expand`).
-   Исходная таблица разделов сохраняется в `/etc/router/partition-table.backup`.
-2. Ставит базовые пакеты: `luci`, `lua`, `libnixio`, `gpiod-tools`, `sms-tool`,
-   `zram-swap`, `sfdisk`, `resize2fs`, `partx-utils`.
-3. Добавляет фид XMM-модема [132lan](https://openwrt.132lan.ru/) и ставит `luci-proto-xmm`
-   (тянет `xmm-modem`, `kmod-usb-acm`, `kmod-usb-net-cdc-ncm` и т.д.).
-4. Добавляет фид [4IceG/Modem-extras-apk](https://github.com/4IceG/Modem-extras-apk) и ставит
-   панели `luci-app-3ginfo-lite`, `luci-app-sms-tool-js`, `luci-app-modemband`
-   (+ русские переводы, если есть в фиде).
-5. Определяет AT-порт (`/dev/ttyACM0..3`, опрос `ATI` через `sms_tool`) и создаёт
-   UCI-интерфейс `LTE` (`proto xmm`, APN, PDP `IPV4V6`), добавляет его в firewall-зону `wan`.
-   Настраивает 3ginfo-lite, sms-tool-js и modemband на этот порт/интерфейс.
-6. Копирует `fanctl.sh`, Lua-хелперы, `modem-watchdog.sh`, init-скрипты, UCI-конфиги и
-   LuCI-страницу `Router Control`; включает сервисы.
-7. Добавляет в `/boot/config.txt` строку `dtoverlay=pwm,pin=18,func=2` (если её нет).
-8. Включает `zram-swap`, перезапускает `rpcd`/`uhttpd`.
+1. **Проверка и расширение rootfs.** Если корневой раздел меньше 1 ГиБ — предлагает
+   увеличить (`sfdisk --no-reread`, `partx -u`, `resize2fs` online; при необходимости —
+   одноразовый boot-скрипт `/etc/init.d/router-expand`). Резервная копия таблицы разделов:
+   `/etc/router/partition-table.backup`.
+2. **Поддержка модема.** Ставит `luci`, `sms-tool`, `libnixio`, добавляет фид
+   [132lan](https://openwrt.132lan.ru/) и `luci-proto-xmm` (тянет `xmm-modem`,
+   `kmod-usb-acm`, `kmod-usb-net-cdc-ncm`), панели
+   [4IceG](https://github.com/4IceG/Modem-extras-apk) (`3ginfo-lite`, `sms-tool-js`,
+   `modemband`), определяет AT-порт (`/dev/ttyACM0..3`) и создаёт UCI-интерфейс `LTE`
+   (`proto xmm`, APN, PDP `IPV4V6`) в firewall-зоне `wan`. После этого скрипт предлагает
+   проверить модем и завершает работу.
+3. **Остальной функционал** (при повторном запуске): ставит `gpiod-tools`, `zram-swap`,
+   копирует `fanctl.sh`, Lua-хелперы, `modem-watchdog.sh`, init-скрипты, UCI-конфиги и
+   LuCI-страницу `Router Control`, добавляет `dtoverlay=pwm,pin=18,func=2` в `config.txt`,
+   включает сервисы и перезапускает `rpcd`/`uhttpd`.
 
-После установки (особенно после первого добавления `dtoverlay`) перезагрузите роутер:
+После установки остального функционала (особенно после первого добавления `dtoverlay`)
+перезагрузите роутер:
 
 ```sh
 reboot
