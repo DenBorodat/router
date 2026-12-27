@@ -44,16 +44,16 @@ FEEDS="/etc/apk/repositories.d/customfeeds.list"
 KEYDIR="/etc/apk/keys"
 
 REPO_FILES="
-fanctl.sh
-fanctl-led-breathe.lua
-fanctl-button.lua
-fanctl.init
-modem-watchdog.sh
-modem-watchdog.init
-expand-rootfs.sh
+scripts/fanctl.sh
+scripts/fanctl-led-breathe.lua
+scripts/fanctl-button.lua
+scripts/fanctl.init
+scripts/modem-watchdog.sh
+scripts/modem-watchdog.init
+scripts/expand-rootfs.sh
+scripts/rpcd-fanctl
 config/fanctl
 config/modem-watchdog
-luci/rpcd-fanctl
 luci/acl.d/luci-app-fanctl.json
 luci/menu.d/luci-app-fanctl.json
 luci/view/fanctl/overview.js
@@ -135,7 +135,7 @@ fi
 
 # --- Исходники: локальный клон или загрузка по списку -----------------------
 SCRIPT_DIR=$(cd "$(dirname "$0")" 2>/dev/null && pwd)
-if [ ! -f "$SCRIPT_DIR/fanctl.sh" ]; then
+if [ ! -f "$SCRIPT_DIR/scripts/fanctl.sh" ]; then
 	REPO_BASE="${REPO_BASE:-$DEFAULT_REPO_BASE}"
 	SCRIPT_DIR="/tmp/router-openwrt-src"
 	mkdir -p "$SCRIPT_DIR"
@@ -144,7 +144,7 @@ if [ ! -f "$SCRIPT_DIR/fanctl.sh" ]; then
 		dl "$REPO_BASE/$f" "$SCRIPT_DIR/$f" || die "не удалось скачать $REPO_BASE/$f"
 	done
 fi
-[ -f "$SCRIPT_DIR/fanctl.sh" ] || die "не найден $SCRIPT_DIR/fanctl.sh"
+[ -f "$SCRIPT_DIR/scripts/fanctl.sh" ] || die "не найден $SCRIPT_DIR/scripts/fanctl.sh"
 
 [ -f /etc/openwrt_release ] && . /etc/openwrt_release
 say "OpenWrt ${DISTRIB_RELEASE:-?} / ${DISTRIB_ARCH:-?}, интерфейс $IFACE, цель rootfs ${ROOTFS_SIZE_MB} МБ"
@@ -243,7 +243,7 @@ rootfs_step() {
 	apk add sfdisk resize2fs partx-utils || die "не удалось установить sfdisk/resize2fs/partx-utils"
 
 	rc=0
-	sh "$SCRIPT_DIR/expand-rootfs.sh" "$ROOTFS_SIZE_MB" || rc=$?
+	sh "$SCRIPT_DIR/scripts/expand-rootfs.sh" "$ROOTFS_SIZE_MB" || rc=$?
 	if [ "$rc" -eq 2 ]; then
 		warn "Таблица разделов изменена. Нужна перезагрузка, после неё resize2fs выполнится автоматически."
 		warn "После перезагрузки запустите install.sh ещё раз (он продолжит установку)."
@@ -410,14 +410,14 @@ install_rest_functionality() {
 	fi
 
 	say "Остальной функционал: установка fanctl, modem-watchdog и LuCI-страницы"
-	copy_file "$SCRIPT_DIR/fanctl.sh" /usr/bin/fanctl.sh 755 || die "не удалось установить fanctl.sh"
-	copy_file "$SCRIPT_DIR/fanctl-led-breathe.lua" /usr/bin/fanctl-led-breathe.lua 755 || die "не удалось установить fanctl-led-breathe.lua"
-	copy_file "$SCRIPT_DIR/fanctl-button.lua" /usr/bin/fanctl-button.lua 755 || die "не удалось установить fanctl-button.lua"
-	copy_file "$SCRIPT_DIR/modem-watchdog.sh" /usr/bin/modem-watchdog.sh 755 || die "не удалось установить modem-watchdog.sh"
-	copy_file "$SCRIPT_DIR/fanctl.init" /etc/init.d/fanctl 755 || die "не удалось установить /etc/init.d/fanctl"
-	copy_file "$SCRIPT_DIR/modem-watchdog.init" /etc/init.d/modem-watchdog 755 || die "не удалось установить /etc/init.d/modem-watchdog"
+	copy_file "$SCRIPT_DIR/scripts/fanctl.sh" /usr/bin/fanctl.sh 755 || die "не удалось установить fanctl.sh"
+	copy_file "$SCRIPT_DIR/scripts/fanctl-led-breathe.lua" /usr/bin/fanctl-led-breathe.lua 755 || die "не удалось установить fanctl-led-breathe.lua"
+	copy_file "$SCRIPT_DIR/scripts/fanctl-button.lua" /usr/bin/fanctl-button.lua 755 || die "не удалось установить fanctl-button.lua"
+	copy_file "$SCRIPT_DIR/scripts/modem-watchdog.sh" /usr/bin/modem-watchdog.sh 755 || die "не удалось установить modem-watchdog.sh"
+	copy_file "$SCRIPT_DIR/scripts/fanctl.init" /etc/init.d/fanctl 755 || die "не удалось установить /etc/init.d/fanctl"
+	copy_file "$SCRIPT_DIR/scripts/modem-watchdog.init" /etc/init.d/modem-watchdog 755 || die "не удалось установить /etc/init.d/modem-watchdog"
 
-	copy_file "$SCRIPT_DIR/luci/rpcd-fanctl" /usr/libexec/rpcd/fanctl 755 || die "не удалось установить rpcd-fanctl"
+	copy_file "$SCRIPT_DIR/scripts/rpcd-fanctl" /usr/libexec/rpcd/fanctl 755 || die "не удалось установить rpcd-fanctl"
 	copy_file "$SCRIPT_DIR/luci/acl.d/luci-app-fanctl.json" /usr/share/rpcd/acl.d/luci-app-fanctl.json 644 || die "не удалось установить ACL"
 	copy_file "$SCRIPT_DIR/luci/menu.d/luci-app-fanctl.json" /usr/share/luci/menu.d/luci-app-fanctl.json 644 || die "не удалось установить меню LuCI"
 	copy_file "$SCRIPT_DIR/luci/view/fanctl/overview.js" /www/luci-static/resources/view/fanctl/overview.js 644 || die "не удалось установить JS-страницу"

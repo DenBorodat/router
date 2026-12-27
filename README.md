@@ -137,26 +137,27 @@ reboot
 
 ```text
 .
-├── install.sh                     # установщик на чистую OpenWrt 25.12+ (apk)
-├── expand-rootfs.sh               # расширение корневого раздела до 1 ГиБ
-├── fanctl.sh                      # вентилятор, тахометр, LED, кнопка, статус для LuCI
-├── fanctl-led-breathe.lua         # плавное дыхание / heartbeat LED
-├── fanctl-button.lua              # кнопка: 3 нажатия = reboot, 5 с = poweroff
-├── fanctl.init                    # /etc/init.d/fanctl (procd)
-├── modem-watchdog.sh              # USB-watchdog модема + восстановление
-├── modem-watchdog.init            # /etc/init.d/modem-watchdog (procd)
+├── install.sh                         # главный установщик на чистую OpenWrt 25.12+ (apk)
+├── scripts/
+│   ├── expand-rootfs.sh              # расширение корневого раздела до 1 ГиБ
+│   ├── fanctl.sh                     # вентилятор, тахометр, LED, кнопка, статус для LuCI
+│   ├── fanctl-led-breathe.lua        # плавное дыхание / heartbeat / triple LED
+│   ├── fanctl-button.lua             # кнопка: 3 нажатия = reboot, 5 с = poweroff
+│   ├── fanctl.init                   # /etc/init.d/fanctl (procd)
+│   ├── modem-watchdog.sh             # USB-watchdog модема + восстановление
+│   ├── modem-watchdog.init           # /etc/init.d/modem-watchdog (procd)
+│   └── rpcd-fanctl                   # /usr/libexec/rpcd/fanctl (ubus: status/logs/set_config/action)
 ├── config/
-│   ├── fanctl                     # /etc/config/fanctl
-│   └── modem-watchdog             # /etc/config/modem-watchdog
+│   ├── fanctl                        # /etc/config/fanctl
+│   └── modem-watchdog                # /etc/config/modem-watchdog
 ├── luci/
-│   ├── rpcd-fanctl                # /usr/libexec/rpcd/fanctl (ubus: status/logs/set_config/action)
-│   ├── acl.d/luci-app-fanctl.json # права rpcd для LuCI
-│   ├── menu.d/luci-app-fanctl.json# пункт меню System → Router Control
-│   └── view/fanctl/overview.js    # LuCI JS-страница
-├── ELECTRICAL-SCHEMATIC.md        # схема подключения и перечень элементов
-├── electrical-schematic.svg       # графическая схема
-├── dmesg-modem-failure.txt        # пример лога инцидента (отвал USB/xHCI + OOM)
-└── logread-modem-failure.txt      # пример лога инцидента
+│   ├── acl.d/luci-app-fanctl.json    # права rpcd для LuCI
+│   ├── menu.d/luci-app-fanctl.json   # пункт меню System → Router Control
+│   └── view/fanctl/overview.js       # LuCI JS-страница
+├── ELECTRICAL-SCHEMATIC.md           # схема подключения и перечень элементов
+├── electrical-schematic.svg          # графическая схема
+├── dmesg-modem-failure.txt           # пример лога инцидента (отвал USB/xHCI + OOM)
+└── logread-modem-failure.txt         # пример лога инцидента
 ```
 
 ---
