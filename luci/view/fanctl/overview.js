@@ -64,6 +64,7 @@ var FIELD_DEFS = [
 	[ 'interval', 'Интервал опроса, с', 'number' ],
 	[ 'temp_filter', 'Сглаживание температуры (EMA, 1 = выкл)', 'number' ],
 	[ 'net_probe_timeout', 'Таймаут проверки сайта, с', 'number' ],
+	[ 'net_check_every', 'Проверять сеть раз в N циклов', 'number' ],
 	[ 'rus_check_hosts', 'Российские сайты белого списка (через пробел)', 'text' ],
 	[ 'global_check_hosts', 'Зарубежные сайты для контроля (через пробел)', 'text' ],
 	[ 'tach_fail_limit', 'Порог отказа тахометра, проверок', 'number' ],

@@ -94,7 +94,7 @@ wget -O - https://raw.githubusercontent.com/DenBorodat/router/main/install.sh | 
    увеличить (`sfdisk --no-reread`, `partx -u`, `resize2fs` online; при необходимости —
    одноразовый boot-скрипт `/etc/init.d/router-expand`). Резервная копия таблицы разделов:
    `/etc/router/partition-table.backup`.
-2. **Поддержка модема.** Ставит `luci`, `sms-tool`, `libnixio`, добавляет фид
+2. **Поддержка модема.** Ставит `luci`, `sms-tool`, `luci-lib-nixio` (Lua-модуль nixio), добавляет фид
    [132lan](https://openwrt.132lan.ru/) и `luci-proto-xmm` (тянет `xmm-modem`,
    `kmod-usb-acm`, `kmod-usb-net-cdc-ncm`), панели
    [4IceG](https://github.com/4IceG/Modem-extras-apk) (`3ginfo-lite`, `sms-tool-js`,
@@ -204,7 +204,9 @@ reboot
   - `offline` — недоступны ни те, ни другие: LED «дышит» (плавное мигание).
 
   Смена режима применяется после `internet_fail_limit`/`internet_ok_limit` подряд
-  (одна неудачная проверка не дёргает LED). Таймаут проверки — `net_probe_timeout`;
+  (одна неудачная проверка не дёргает LED). Таймаут проверки — `net_probe_timeout`.
+  Проба выполняется в фоне раз в `net_check_every` циклов (по умолчанию 6), поэтому
+  медленные HTTPS-запросы не задерживают регулировку вентилятора;
 - **LED heartbeat**: двойная вспышка, пока жив демон;
 - **кнопка**: 3 коротких нажатия (окно `button_triple_window_ms`) — `/sbin/reboot`,
   удержание `button_hold_seconds` — `/sbin/poweroff`;

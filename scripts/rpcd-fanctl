@@ -16,6 +16,15 @@ is_uint() {
 	case "$1" in ''|*[!0-9]*) return 1 ;; *) return 0 ;; esac
 }
 
+# json_add_int, который не падает на пустом/нечисловом значении (берёт default).
+add_int() {  # add_int <name> <value> [default]
+	if is_uint "$2"; then
+		json_add_int "$1" "$2"
+	else
+		json_add_int "$1" "${3:-0}"
+	fi
+}
+
 do_status() {
 	local cpu_raw cpu_filt duty fan_fail fan_fault tach_en
 	local modem_present net_up net_mode led_net
@@ -44,6 +53,27 @@ do_status() {
 	wd_mode=$(state_val RECOVERY_MODE "$WD_STATE_FILE"); wd_mode=${wd_mode:-$(uci_get modem-watchdog.main.recovery_mode)}
 	wd_reboot_on_fail=$(state_val REBOOT_ON_FAILURE "$WD_STATE_FILE"); wd_reboot_on_fail=${wd_reboot_on_fail:-$(uci_get modem-watchdog.main.reboot_on_failure)}
 	wd_reboots=$(state_val REBOOTS "$WD_STATE_FILE"); wd_reboots=${wd_reboots:-0}
+
+	# Страховка от пустых/нечисловых значений (например, пустой UCI и нет state-файла).
+	is_uint "$cpu_raw" || cpu_raw=0
+	is_uint "$cpu_filt" || cpu_filt="$cpu_raw"
+	is_uint "$duty" || duty=0
+	is_uint "$fan_fail" || fan_fail=0
+	is_uint "$fan_fault" || fan_fault=0
+	is_uint "$tach_en" || tach_en=0
+	is_uint "$modem_present" || modem_present=0
+	is_uint "$net_up" || net_up=0
+	[ -n "$net_mode" ] || net_mode=offline
+	[ -n "$led_net" ] || led_net=off
+	is_uint "$wd_present" || wd_present=0
+	is_uint "$wd_absent" || wd_absent=0
+	is_uint "$wd_attempts" || wd_attempts=0
+	[ -n "$wd_last" ] || wd_last=none
+	is_uint "$wd_last_time" || wd_last_time=0
+	is_uint "$wd_enabled" || wd_enabled=1
+	is_uint "$wd_reboot_on_fail" || wd_reboot_on_fail=1
+	is_uint "$wd_reboots" || wd_reboots=0
+	is_uint "$iface_up" || iface_up=0
 
 	load=$(cut -d' ' -f1-3 /proc/loadavg 2>/dev/null)
 	uptime=$(cut -d. -f1 /proc/uptime 2>/dev/null); uptime=${uptime:-0}
@@ -95,16 +125,16 @@ do_status() {
 	json_add_string ip6 "$ip6"
 	json_add_string apn "$apn"
 
-	json_add_int wd_present "$wd_present"
-	json_add_int wd_absent_for "$wd_absent"
-	json_add_int wd_attempts "$wd_attempts"
+	add_int wd_present "$wd_present"
+	add_int wd_absent_for "$wd_absent"
+	add_int wd_attempts "$wd_attempts"
 	json_add_string wd_last_action "$wd_last"
-	json_add_int wd_last_action_time "$wd_last_time"
-	json_add_int wd_enabled "$wd_enabled"
+	add_int wd_last_action_time "$wd_last_time"
+	add_int wd_enabled "$wd_enabled" 1
 	json_add_string wd_aux_gpio "$wd_aux"
 	json_add_string wd_recovery_mode "$wd_mode"
-	json_add_int wd_reboot_on_failure "$wd_reboot_on_fail"
-	json_add_int wd_reboots "$wd_reboots"
+	add_int wd_reboot_on_failure "$wd_reboot_on_fail" 1
+	add_int wd_reboots "$wd_reboots"
 
 	json_add_object "config"
 	json_add_string cpu_tmin "$(uci_get fanctl.main.cpu_tmin)"
@@ -122,6 +152,7 @@ do_status() {
 	json_add_string internet_fail_limit "$(uci_get fanctl.main.internet_fail_limit)"
 	json_add_string internet_ok_limit "$(uci_get fanctl.main.internet_ok_limit)"
 	json_add_string net_probe_timeout "$(uci_get fanctl.main.net_probe_timeout)"
+	json_add_string net_check_every "$(uci_get fanctl.main.net_check_every)"
 	json_add_string rus_check_hosts "$(uci_get fanctl.main.rus_check_hosts)"
 	json_add_string global_check_hosts "$(uci_get fanctl.main.global_check_hosts)"
 	json_add_string wd_boot_grace "$(uci_get modem-watchdog.main.boot_grace)"
@@ -161,8 +192,43 @@ set_uci_key() {
 	uci set "$cfg.$sec.$key=$val" || return 1
 }
 
+# Допустимые значения целочисленных ключей fanctl (см. ограничения в fanctl.sh).
+valid_fanctl_uint() {
+	local k="$1" v="$2"
+	case "$k" in
+		interval|temp_filter|tach_fail_limit|tach_check_every|net_check_every|\
+		internet_fail_limit|internet_ok_limit)
+			[ "$v" -ge 1 ] ;;
+		net_probe_timeout)
+			[ "$v" -ge 1 ] && [ "$v" -le 10 ] ;;
+		tach_timeout)
+			[ "$v" -ge 1 ] && [ "$v" -le 60 ] ;;
+		led_net_blink_ms)
+			[ "$v" -ge 50 ] ;;
+		min_duty|max_duty)
+			[ "$v" -le 100 ] ;;
+		hysteresis)
+			[ "$v" -le 100 ] ;;
+		*)
+			return 0 ;;
+	esac
+}
+
+# Допустимые значения целочисленных ключей modem-watchdog (см. modem-watchdog.sh).
+valid_wd_uint() {
+	local k="$1" v="$2"
+	case "$k" in
+		wd_check_interval)
+			[ "$v" -ge 2 ] ;;
+		wd_absent_timeout|wd_reboot_after_attempts)
+			[ "$v" -ge 1 ] ;;
+		*)
+			return 0 ;;
+	esac
+}
+
 do_set_config() {
-	local input payload keys k v rc
+	local input payload keys k v rc rejected pair_key pair_val
 	input=$(cat)
 	json_load "$input" 2>/dev/null || { json_init; json_add_int ok 0; json_add_string message "некорректный запрос"; json_dump; return; }
 	json_get_var payload payload
@@ -171,39 +237,78 @@ do_set_config() {
 	json_get_keys keys
 
 	rc=0
+	rejected=""
 	for k in $keys; do
 		json_get_var v "$k"
 
 		case "$k" in
-			cpu_tmin|cpu_tmax|min_duty|max_duty|hysteresis|interval|temp_filter|\
+			cpu_tmin|cpu_tmax)
+				# Пара должна оставаться tmin < tmax; второе значение берём из запроса или UCI.
+				if ! is_uint "$v"; then rejected="$rejected $k"; continue; fi
+				if [ "$k" = "cpu_tmin" ]; then pair_key=cpu_tmax; else pair_key=cpu_tmin; fi
+				if ! json_get_var pair_val "$pair_key" 2>/dev/null || ! is_uint "$pair_val"; then
+					pair_val=$(uci_get "fanctl.main.$pair_key")
+				fi
+				if is_uint "$pair_val"; then
+					if [ "$k" = "cpu_tmin" ] && [ "$v" -ge "$pair_val" ]; then rejected="$rejected $k"; continue; fi
+					if [ "$k" = "cpu_tmax" ] && [ "$v" -le "$pair_val" ]; then rejected="$rejected $k"; continue; fi
+				fi
+				set_uci_key fanctl main "$k" "$v" || rc=1
+				;;
+			min_duty|max_duty)
+				# Пара должна оставаться min_duty <= max_duty.
+				if ! is_uint "$v" || [ "$v" -gt 100 ]; then rejected="$rejected $k"; continue; fi
+				if [ "$k" = "min_duty" ]; then pair_key=max_duty; else pair_key=min_duty; fi
+				if ! json_get_var pair_val "$pair_key" 2>/dev/null || ! is_uint "$pair_val"; then
+					pair_val=$(uci_get "fanctl.main.$pair_key")
+				fi
+				if is_uint "$pair_val"; then
+					if [ "$k" = "min_duty" ] && [ "$v" -gt "$pair_val" ]; then rejected="$rejected $k"; continue; fi
+					if [ "$k" = "max_duty" ] && [ "$v" -lt "$pair_val" ]; then rejected="$rejected $k"; continue; fi
+				fi
+				set_uci_key fanctl main "$k" "$v" || rc=1
+				;;
+			hysteresis|interval|temp_filter|net_check_every|net_probe_timeout|\
 			tach_fail_limit|tach_check_every|tach_timeout|\
-			fan_restart_on_fault|led_net_blink_ms|internet_fail_limit|internet_ok_limit|\
-			net_probe_timeout)
-				is_uint "$v" || continue
-				[ "$k" = "fan_restart_on_fault" ] && { case "$v" in 0|1) ;; *) continue ;; esac; }
-				[ "$k" = "min_duty" ] || [ "$k" = "max_duty" ] && { is_uint "$v" && [ "$v" -le 100 ] || continue; }
+			led_net_blink_ms|internet_fail_limit|internet_ok_limit)
+				if ! is_uint "$v" || ! valid_fanctl_uint "$k" "$v"; then
+					rejected="$rejected $k"
+					continue
+				fi
+				set_uci_key fanctl main "$k" "$v" || rc=1
+				;;
+			fan_restart_on_fault)
+				case "$v" in 0|1) ;; *) rejected="$rejected $k"; continue ;; esac
 				set_uci_key fanctl main "$k" "$v" || rc=1
 				;;
 			wd_absent_timeout|wd_boot_grace|wd_aux_off_seconds|wd_reboot_after_attempts|\
 			wd_max_reboots|wd_stable_seconds|wd_check_interval)
-				is_uint "$v" || continue
+				if ! is_uint "$v" || ! valid_wd_uint "$k" "$v"; then
+					rejected="$rejected $k"
+					continue
+				fi
 				set_uci_key modem-watchdog main "${k#wd_}" "$v" || rc=1
 				;;
 			wd_recovery_mode)
-				case "$v" in auto|power_cycle|reset_xhci|reboot) ;; *) continue ;; esac
+				case "$v" in auto|power_cycle|reset_xhci|reboot) ;; *) rejected="$rejected $k"; continue ;; esac
 				set_uci_key modem-watchdog main recovery_mode "$v" || rc=1
 				;;
 			wd_aux_power_gpio)
 				if [ "$v" = "" ] || is_uint "$v"; then
 					set_uci_key modem-watchdog main aux_power_gpio "$v" || rc=1
+				else
+					rejected="$rejected $k"
 				fi
 				;;
 			wd_aux_power_active|wd_reboot_on_failure)
-				case "$v" in 0|1) ;; *) continue ;; esac
+				case "$v" in 0|1) ;; *) rejected="$rejected $k"; continue ;; esac
 				set_uci_key modem-watchdog main "${k#wd_}" "$v" || rc=1
 				;;
 			rus_check_hosts|global_check_hosts)
-				printf '%s' "$v" | grep -qE '^[A-Za-z0-9._ -]+$' || continue
+				if ! printf '%s' "$v" | grep -qE '^[A-Za-z0-9._ -]+$'; then
+					rejected="$rejected $k"
+					continue
+				fi
 				set_uci_key fanctl main "$k" "$v" || rc=1
 				;;
 			*)
@@ -216,9 +321,21 @@ do_set_config() {
 	/etc/init.d/fanctl restart >/dev/null 2>&1
 	/etc/init.d/modem-watchdog restart >/dev/null 2>&1
 
+	# " key1  key2" -> "key1, key2"
+	rejected=$(printf '%s' "$rejected" | sed 's/^ *//; s/  */, /g')
+
 	json_init
-	json_add_int ok "$([ "$rc" -eq 0 ] && echo 1 || echo 0)"
-	json_add_string message "$([ "$rc" -eq 0 ] && echo 'Настройки сохранены, сервисы перезапущены' || echo 'Часть настроек не применена')"
+	if [ "$rc" -eq 0 ] && [ -z "$rejected" ]; then
+		json_add_int ok 1
+		json_add_string message "Настройки сохранены, сервисы перезапущены"
+	else
+		json_add_int ok 0
+		if [ -n "$rejected" ]; then
+			json_add_string message "Не применены значения вне допустимого диапазона: $rejected"
+		else
+			json_add_string message "Часть настроек не применена (ошибка uci)"
+		fi
+	fi
 	json_dump
 }
 

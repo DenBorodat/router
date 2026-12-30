@@ -66,12 +66,24 @@ die() { echo "ОШИБКА: $*" >&2; exit 1; }
 dl() {  # dl <url> <outfile>
 	url="$1"; out="$2"
 	if command -v curl >/dev/null 2>&1; then
-		curl -fsSL -o "$out" "$url"
-	elif command -v wget >/dev/null 2>&1; then
-		wget -q -O "$out" "$url" || uclient-fetch -q -O "$out" "$url"
-	else
-		uclient-fetch -q -O "$out" "$url"
+		curl -fsSL --connect-timeout 15 --max-time 120 -o "$out" "$url" && return 0
 	fi
+	if command -v wget >/dev/null 2>&1; then
+		wget -q -T 15 -O "$out" "$url" && return 0
+	fi
+	if command -v uclient-fetch >/dev/null 2>&1; then
+		uclient-fetch -q -T 15 -O "$out" "$url" && return 0
+	fi
+	rm -f "$out"
+	return 1
+}
+
+append_line() {  # append_line <file> <line> — дописывает строку, гарантируя перевод строки перед ней
+	_al_file="$1"; _al_line="$2"
+	if [ -s "$_al_file" ] && [ -n "$(tail -c 1 "$_al_file" 2>/dev/null)" ]; then
+		printf '\n' >> "$_al_file"
+	fi
+	printf '%s\n' "$_al_line" >> "$_al_file"
 }
 
 confirm() {  # confirm "<вопрос>" <y|n> ; 0 = да, 1 = нет
@@ -286,10 +298,14 @@ install_modem_support() {
 	for pkg in luci lua sms-tool; do
 		apk add "$pkg" >/dev/null 2>&1 || warn "не удалось установить пакет $pkg"
 	done
-	apk add libnixio >/dev/null 2>&1 || apk add luci-lua-runtime >/dev/null 2>&1 || warn "не удалось установить libnixio/luci-lua-runtime"
+	apk add luci-lib-nixio >/dev/null 2>&1 || apk add luci-lua-runtime >/dev/null 2>&1 || warn "не удалось установить luci-lib-nixio/luci-lua-runtime"
 
 	say "Этап модема: фид XMM-модема (132lan) и luci-proto-xmm"
-	REL="${DISTRIB_RELEASE%.*}"
+	# 25.12.7 -> 25.12, 25.12-SNAPSHOT -> 25.12, SNAPSHOT -> SNAPSHOT
+	REL="${DISTRIB_RELEASE%%-*}"
+	case "$REL" in
+		*.*.*) REL="${REL%.*}" ;;
+	esac
 	ADD_SH_URL="${LAN132_BASE}/${REL}/packages/add.sh"
 	if ! dl "$ADD_SH_URL" /tmp/132lan-add.sh; then
 		die "не удалось скачать $ADD_SH_URL. Проверьте интернет или прокси."
@@ -306,7 +322,7 @@ install_modem_support() {
 		say "Этап модема: панели 4IceG (3ginfo-lite, sms-tool-js, modemband)"
 		touch "$FEEDS"
 		if ! grep -qF "$REPO_ADB" "$FEEDS" 2>/dev/null; then
-			echo "$REPO_ADB" >> "$FEEDS"
+			append_line "$FEEDS" "$REPO_ADB"
 		fi
 		mkdir -p "$KEYDIR"
 		if [ ! -s "$KEYDIR/IceG-apkpub.pem" ]; then
@@ -403,7 +419,7 @@ install_rest_functionality() {
 		apk add "$pkg" >/dev/null 2>&1 || warn "не удалось установить пакет $pkg"
 	done
 	if ! lua -e 'require("nixio")' >/dev/null 2>&1; then
-		apk add libnixio >/dev/null 2>&1 || apk add luci-lua-runtime >/dev/null 2>&1 || true
+		apk add luci-lib-nixio >/dev/null 2>&1 || apk add luci-lua-runtime >/dev/null 2>&1 || true
 	fi
 	if ! lua -e 'require("nixio")' >/dev/null 2>&1; then
 		warn "Lua-модуль nixio недоступен: LED-хелпер и кнопка могут не запуститься"
@@ -444,7 +460,7 @@ install_rest_functionality() {
 		[ -f "$cfg" ] || continue
 		FOUND_CONFIG=1
 		if ! grep -qE '^[[:space:]]*dtoverlay=pwm,pin=18,func=2' "$cfg"; then
-			echo 'dtoverlay=pwm,pin=18,func=2' >> "$cfg"
+			append_line "$cfg" 'dtoverlay=pwm,pin=18,func=2'
 			OVERLAY_ADDED=1
 			echo "   добавлено в $cfg"
 		fi

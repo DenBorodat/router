@@ -58,15 +58,19 @@ MODEMINFO_ENABLED=0
 MODEM_TIMEOUT=5
 MODEM_VID="8087"
 MODEM_PID="095a"
-MODEM_IFACE="LTE"
 
 # Проверка сети: российские сайты из "белого списка" и зарубежные (контроль).
 # Если российские доступны, а зарубежные нет — режим "белого списка".
+# Проба выполняется в фоне раз в NET_CHECK_EVERY циклов и не задерживает
+# регулировку вентилятора.
 RUS_CHECK_HOSTS="ya.ru mail.ru vk.com gosuslugi.ru"
 GLOBAL_CHECK_HOSTS="example.com github.com wikipedia.org"
 NET_PROBE_TIMEOUT=2
+NET_CHECK_EVERY=6
 INTERNET_FAIL_LIMIT=2
 INTERNET_OK_LIMIT=2
+NET_PROBE_PID_FILE="/tmp/fanctl.net_probe.pid"
+NET_PROBE_RESULT_FILE="/tmp/fanctl.net_probe.result"
 
 STATE_FILE="/tmp/fanctl.last"
 STATUS_FILE="/tmp/fanctl.status"
@@ -85,8 +89,17 @@ cfg_str() {
 cfg_int() {
     v=$(uci_get "$1")
     case "$v" in
-        ''|*[!0-9-]*) printf '%s' "$2" ;;
-        *) printf '%s' "$v" ;;
+        ''|*[!0-9]*) printf '%s' "$2" ;;
+        *)
+            # Убираем ведущие нули: "08" в арифметике ash — недопустимая восьмеричная запись.
+            while :; do
+                case "$v" in
+                    0?*) v=${v#0} ;;
+                    *) break ;;
+                esac
+            done
+            printf '%s' "$v"
+            ;;
     esac
 }
 
@@ -126,20 +139,35 @@ load_config() {
     MODEM_TIMEOUT=$(cfg_int modem_timeout "$MODEM_TIMEOUT")
     MODEM_VID=$(cfg_str modem_vid "$MODEM_VID")
     MODEM_PID=$(cfg_str modem_pid "$MODEM_PID")
-    MODEM_IFACE=$(cfg_str modem_iface "$MODEM_IFACE")
 
     RUS_CHECK_HOSTS=$(cfg_str rus_check_hosts "$RUS_CHECK_HOSTS")
     GLOBAL_CHECK_HOSTS=$(cfg_str global_check_hosts "$GLOBAL_CHECK_HOSTS")
     NET_PROBE_TIMEOUT=$(cfg_int net_probe_timeout "$NET_PROBE_TIMEOUT")
+    NET_CHECK_EVERY=$(cfg_int net_check_every "$NET_CHECK_EVERY")
     INTERNET_FAIL_LIMIT=$(cfg_int internet_fail_limit "$INTERNET_FAIL_LIMIT")
     INTERNET_OK_LIMIT=$(cfg_int internet_ok_limit "$INTERNET_OK_LIMIT")
-    [ "$NET_PROBE_TIMEOUT" -lt 1 ] && NET_PROBE_TIMEOUT=1
 
+    # Защита от значений, которые ломают цикл (0 = busy-loop, отрицательное = ошибка арифметики).
+    [ "$NET_PROBE_TIMEOUT" -lt 1 ] && NET_PROBE_TIMEOUT=1
+    [ "$NET_PROBE_TIMEOUT" -gt 10 ] && NET_PROBE_TIMEOUT=10
+    [ "$NET_CHECK_EVERY" -lt 1 ] && NET_CHECK_EVERY=1
     [ "$TEMP_FILTER" -lt 1 ] && TEMP_FILTER=1
     [ "$TACH_CHECK_EVERY" -lt 1 ] && TACH_CHECK_EVERY=1
     [ "$TACH_FAIL_LIMIT" -lt 1 ] && TACH_FAIL_LIMIT=1
     [ "$INTERNET_FAIL_LIMIT" -lt 1 ] && INTERNET_FAIL_LIMIT=1
     [ "$INTERNET_OK_LIMIT" -lt 1 ] && INTERNET_OK_LIMIT=1
+    [ "$INTERVAL" -lt 1 ] && INTERVAL=1
+    [ "$TACH_TIMEOUT" -lt 1 ] && TACH_TIMEOUT=1
+    [ "$TACH_TIMEOUT" -gt 60 ] && TACH_TIMEOUT=60
+    [ "$MODEM_TIMEOUT" -lt 1 ] && MODEM_TIMEOUT=1
+    [ "$BUTTON_HOLD_SECONDS" -lt 1 ] && BUTTON_HOLD_SECONDS=1
+    [ "$LED_NET_BLINK_MS" -lt 50 ] && LED_NET_BLINK_MS=50
+    [ "$PERIOD_NS" -lt 1 ] && PERIOD_NS=40000
+    [ "$MIN_DUTY" -gt 100 ] && MIN_DUTY=100
+    [ "$MAX_DUTY" -gt 100 ] && MAX_DUTY=100
+    if [ "$MIN_DUTY" -gt "$MAX_DUTY" ]; then
+        _d=$MIN_DUTY; MIN_DUTY=$MAX_DUTY; MAX_DUTY=$_d
+    fi
     return 0
 }
 
@@ -328,6 +356,32 @@ detect_net_mode() {
     else
         echo offline
     fi
+}
+
+# Проба сети выполняется в фоне: основной цикл (регулировка вентилятора и
+# тахометр) не должен ждать медленные HTTPS-запросы.
+net_probe_running() {
+    _pid=$(cat "$NET_PROBE_PID_FILE" 2>/dev/null)
+    [ -n "$_pid" ] && kill -0 "$_pid" 2>/dev/null
+}
+
+net_probe_start() {
+    rm -f "$NET_PROBE_RESULT_FILE"
+    (
+        _mode=$(detect_net_mode)
+        _tmp="${NET_PROBE_RESULT_FILE}.tmp.$$"
+        if printf '%s\n' "$_mode" > "$_tmp"; then
+            mv "$_tmp" "$NET_PROBE_RESULT_FILE" 2>/dev/null || rm -f "$_tmp"
+        fi
+    ) &
+    echo $! > "$NET_PROBE_PID_FILE"
+}
+
+net_probe_stop() {
+    _pid=$(cat "$NET_PROBE_PID_FILE" 2>/dev/null)
+    [ -n "$_pid" ] && kill "$_pid" 2>/dev/null
+    rm -f "$NET_PROBE_PID_FILE" "$NET_PROBE_RESULT_FILE"
+    rm -f "${NET_PROBE_RESULT_FILE}".tmp.* 2>/dev/null
 }
 
 # ---------- GPIO sysfs ----------
@@ -569,6 +623,7 @@ cleanup() {
     button_stop
     led_net_blink_stop
     led_heartbeat_stop
+    net_probe_stop
     led_raw_set "$LED_NET_GPIO" 0
     led_fault_set 0
     led_raw_set "$LED_HEARTBEAT_GPIO" 0
@@ -615,6 +670,7 @@ net_up=0
 net_mode="offline"
 net_candidate=""
 net_candidate_count=0
+net_probe_due=1
 modem_label="n/a"
 reg="?"
 last_modem_err=""
@@ -643,25 +699,41 @@ while true; do
             [ -z "$reg" ] && reg="?"
         fi
 
-        # Дебаунс режима сети: одна неудачная проверка не должна дёргать LED.
-        probe_mode=$(detect_net_mode)
-        if [ "$probe_mode" = "$net_mode" ]; then
-            net_candidate=""
-            net_candidate_count=0
-        else
-            if [ "$probe_mode" = "$net_candidate" ]; then
-                net_candidate_count=$((net_candidate_count + 1))
-            else
-                net_candidate="$probe_mode"
-                net_candidate_count=1
-            fi
-            limit="$INTERNET_OK_LIMIT"
-            [ "$probe_mode" = "online" ] || limit="$INTERNET_FAIL_LIMIT"
-            if [ "$net_candidate_count" -ge "$limit" ]; then
-                log "сеть: ${net_mode} -> ${probe_mode}"
-                net_mode="$probe_mode"
+        # Сетевая проба идёт в фоне (каждые NET_CHECK_EVERY циклов): здесь только
+        # забираем её результат, чтобы HTTPS-запросы не тормозили вентилятор.
+        probe_mode=""
+        if [ -f "$NET_PROBE_RESULT_FILE" ]; then
+            probe_mode=$(cat "$NET_PROBE_RESULT_FILE" 2>/dev/null)
+            rm -f "$NET_PROBE_RESULT_FILE"
+        fi
+        if [ -n "$probe_mode" ]; then
+            # Дебаунс режима сети: одна неудачная проверка не должна дёргать LED.
+            if [ "$probe_mode" = "$net_mode" ]; then
                 net_candidate=""
                 net_candidate_count=0
+            else
+                if [ "$probe_mode" = "$net_candidate" ]; then
+                    net_candidate_count=$((net_candidate_count + 1))
+                else
+                    net_candidate="$probe_mode"
+                    net_candidate_count=1
+                fi
+                limit="$INTERNET_OK_LIMIT"
+                [ "$probe_mode" = "online" ] || limit="$INTERNET_FAIL_LIMIT"
+                if [ "$net_candidate_count" -ge "$limit" ]; then
+                    log "сеть: ${net_mode} -> ${probe_mode}"
+                    net_mode="$probe_mode"
+                    net_candidate=""
+                    net_candidate_count=0
+                fi
+            fi
+        fi
+
+        # Запускаем очередную пробу, если пришло время и предыдущая уже завершилась.
+        if [ "$net_probe_due" -eq 1 ] || [ $(( iter % NET_CHECK_EVERY )) -eq 0 ]; then
+            if ! net_probe_running; then
+                net_probe_start
+                net_probe_due=0
             fi
         fi
 
@@ -672,6 +744,8 @@ while true; do
         esac
     else
         modem_present=0
+        net_probe_due=1
+        rm -f "$NET_PROBE_RESULT_FILE"
         modem_c=0
         modem_label="n/a"
         reg="?"

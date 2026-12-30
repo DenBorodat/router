@@ -28,8 +28,17 @@ cfg_str() {
 cfg_int() {
 	v=$(uci_get "$1")
 	case "$v" in
-		''|*[!0-9-]*) printf '%s' "$2" ;;
-		*) printf '%s' "$v" ;;
+		''|*[!0-9]*) printf '%s' "$2" ;;
+		*)
+			# Убираем ведущие нули: "08" в арифметике ash — недопустимая восьмеричная запись.
+			while :; do
+				case "$v" in
+					0?*) v=${v#0} ;;
+					*) break ;;
+				esac
+			done
+			printf '%s' "$v"
+			;;
 	esac
 }
 

@@ -41,8 +41,7 @@ done
 
 [ -f /proc/self/mountinfo ] || { log_err "/proc/self/mountinfo недоступен"; exit 1; }
 
-root_fs=$(awk '$5 == "/" {print $9; exit}' /proc/self/mountinfo 2>/dev/null)
-# В mountinfo после " - " идут fstype, source, super options. Проще взять из /proc/mounts.
+# Тип корневой ФС берём из /proc/mounts (в mountinfo поля сложнее).
 root_fs=$(awk '$2 == "/" {print $3; exit}' /proc/mounts 2>/dev/null)
 if [ "$root_fs" != "ext4" ]; then
 	log_err "корневая ФС '$root_fs', а не ext4. Используйте ext4 factory-образ OpenWrt."
