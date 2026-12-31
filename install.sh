@@ -401,8 +401,20 @@ install_modem_support() {
 	fi
 
 	# Поднимаем интерфейс и перезапускаем веб-интерфейс.
+	# netifd ищет обработчики протоколов (/lib/netifd/proto/*.sh) только при
+	# своём запуске: если пакет luci-proto-xmm установлен только что, то у
+	# интерфейса остаётся proto "none" и ifup ничего не делает. В этом случае
+	# перезапускаем сеть, чтобы netifd загрузил xmm.sh, и поднимаем интерфейс ещё раз.
 	if command -v ifup >/dev/null 2>&1; then
 		ifup "$IFACE" >/dev/null 2>&1 || true
+	fi
+	if ! ifstatus "$IFACE" 2>/dev/null | jsonfilter -e '@.proto' 2>/dev/null | grep -q '^xmm$'; then
+		say "netifd ещё не знает протокол xmm — перезапускаю сеть"
+		/etc/init.d/network restart >/dev/null 2>&1 || true
+		sleep 2
+		if command -v ifup >/dev/null 2>&1; then
+			ifup "$IFACE" >/dev/null 2>&1 || true
+		fi
 	fi
 	rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache 2>/dev/null || true
 	/etc/init.d/rpcd restart 2>/dev/null || true
