@@ -163,8 +163,14 @@ say "OpenWrt ${DISTRIB_RELEASE:-?} / ${DISTRIB_ARCH:-?}, интерфейс $IFA
 
 # ---------- Вспомогательные проверки -----------------------------------------
 
-# Размер корневого раздела в МБ (по sysfs, с запасным вариантом через df).
+# Размер корневой ФС в МБ (по df; размер раздела может быть больше, если
+# resize2fs ещё не выполнялся). Если df недоступен — по размеру раздела.
 get_rootfs_mb() {
+	mb=$(df -Pk / 2>/dev/null | awk 'NR == 2 { printf "%d\n", $2 / 1024 }')
+	case "$mb" in
+		''|*[!0-9]*) ;;
+		*) echo "$mb"; return 0 ;;
+	esac
 	mm=$(awk '$5 == "/" {print $3; exit}' /proc/self/mountinfo 2>/dev/null)
 	if [ -n "$mm" ]; then
 		for blk in /sys/class/block/*; do
@@ -226,17 +232,16 @@ maybe_reboot() {
 # ---------- Этап 1: rootfs ---------------------------------------------------
 rootfs_step() {
 	if [ -f /etc/router/expand-rootfs.pending ]; then
-		warn "Расширение rootfs уже запланировано и выполнится после перезагрузки."
-		warn "Перезагрузите роутер и запустите install.sh снова."
-		[ "$AUTO_REBOOT" = "1" ] && maybe_reboot
-		exit 2
+		warn "Расширение rootfs уже запланировано (ждёт перезагрузки/повторной попытки) — попробую выполнить снова."
 	fi
 
 	cur_mb=$(get_rootfs_mb)
 	cur_mb=${cur_mb:-0}
-	say "Проверка rootfs: корневой раздел ${cur_mb} МБ (цель ${ROOTFS_SIZE_MB} МБ)"
+	# df у ext4 не учитывает метаданные — допускаем ~5% запаса от цели.
+	need_mb=$(( ROOTFS_SIZE_MB * 95 / 100 ))
+	say "Проверка rootfs: корневая ФС ${cur_mb} МБ (цель ${ROOTFS_SIZE_MB} МБ)"
 
-	if [ "$cur_mb" -ge "$ROOTFS_SIZE_MB" ]; then
+	if [ "$cur_mb" -ge "$need_mb" ]; then
 		say "Корневой раздел уже не меньше ${ROOTFS_SIZE_MB} МБ — расширение не требуется."
 		return 0
 	fi

@@ -93,7 +93,11 @@ wget -O - https://raw.githubusercontent.com/DenBorodat/router/main/install.sh | 
 1. **Проверка и расширение rootfs.** Если корневой раздел меньше 1 ГиБ — предлагает
    увеличить (`sfdisk --no-reread`, `partx -u`, `resize2fs` online; при необходимости —
    одноразовый boot-скрипт `/etc/init.d/router-expand`). Резервная копия таблицы разделов:
-   `/etc/router/partition-table.backup`.
+   `/etc/router/partition-table.backup`. Размер проверяется по файловой системе (`df`), а не
+   по разделу: если раздел уже увеличен, а ФС осталась прежней, расширяется только ФС.
+   Перед этим проверяется и при необходимости чинится resize inode (слоты DIND-блока
+   с номерами зарезервированных GDT-блоков) — без них ядро отвечает `EINVAL` на
+   онлайн-расширение, и `resize2fs` падает «While trying to add group #1».
 2. **Поддержка модема.** Ставит `luci`, `sms-tool`, `luci-lib-nixio` (Lua-модуль nixio), добавляет фид
    [132lan](https://openwrt.132lan.ru/) и `luci-proto-xmm` (тянет `xmm-modem`,
    `kmod-usb-acm`, `kmod-usb-net-cdc-ncm`), панели
