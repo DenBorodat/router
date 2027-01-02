@@ -30,8 +30,11 @@ config fanctl 'main'
 	option button_hold_seconds '5'
 	option button_triple_window_ms '1500'
 
-	option modeminfo_enabled '0'
-	option modem_timeout '5'
+	# Температура модема: второй свободный AT-порт (ttyACM0 занят proto xmm).
+	option modem_temp_enabled '1'
+	option modem_at_port '/dev/ttyACM2'
+	option modem_temp_every '3'
+	option modem_timeout '3'
 	option modem_vid '8087'
 	option modem_pid '095a'
 	option modem_iface 'LTE'

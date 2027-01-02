@@ -6,7 +6,7 @@
 Проект вырос из `fanctl` (вентилятор, тахометр, светодиоды, кнопка) и добавляет:
 - расширение корневого раздела до **1 ГиБ**;
 - установку и настройку XMM-стека (`xmm-modem`, `luci-proto-xmm`) с готовым LTE-интерфейсом;
-- мониторинг и управление модемом из LuCI (3ginfo-lite, SMS/USSD/AT, выбор диапазонов);
+- мониторинг и управление модемом из LuCI (modemdata, SMS/USSD/AT, выбор диапазонов);
 - собственную страницу LuCI **System → Router Control** (состояние, кнопки действий,
   настройки `fanctl` и `modem-watchdog`, просмотр логов);
 - USB-watchdog модема с восстановлением (цикл питания AUX, сброс xHCI, reboot);
@@ -101,8 +101,9 @@ wget -O - https://raw.githubusercontent.com/DenBorodat/router/main/install.sh | 
 2. **Поддержка модема.** Ставит `luci`, `sms-tool`, `luci-lib-nixio` (Lua-модуль nixio), добавляет фид
    [132lan](https://openwrt.132lan.ru/) и `luci-proto-xmm` (тянет `xmm-modem`,
    `kmod-usb-acm`, `kmod-usb-net-cdc-ncm`), панели
-   [4IceG](https://github.com/4IceG/Modem-extras-apk) (`3ginfo-lite`, `sms-tool-js`,
-   `modemband`), определяет AT-порт (`/dev/ttyACM0..3`) и создаёт UCI-интерфейс `LTE`
+   [4IceG](https://github.com/4IceG/Modem-extras-apk) (`modemdata` (backend — фид eko.one.pl и его ключ подписи), `sms-tool-js`,
+   `modemband`), определяет основной AT-порт (`/dev/ttyACM0..3`) для `proto xmm` и второй
+   свободный AT-порт для панелей, и создаёт UCI-интерфейс `LTE`
    (`proto xmm`, APN, PDP `IPV4V6`) в firewall-зоне `wan`. После этого скрипт предлагает
    проверить модем и завершает работу.
 3. **Остальной функционал** (при повторном запуске): ставит `gpiod-tools`, `zram-swap`,
@@ -131,7 +132,7 @@ reboot
   - настройки порогов вентилятора и параметров watchdog (сохраняются в UCI и применяются
     перезапуском сервисов).
 - **Modem(s)** — панели 4IceG:
-  - `3ginfo-lite` — сигнал, оператор, диапазон, температура, трафик;
+  - `modemdata` — сигнал, оператор, диапазон, температура, трафик;
   - `sms-tool-js` — SMS/USSD/AT-команды;
   - `modemband` — выбор и фиксация LTE-диапазонов.
 
@@ -190,7 +191,8 @@ reboot
 
 Логика:
 - обороты линейно зависят от **сглаженной** температуры CPU (`temp_filter`, EMA по умолчанию 4)
-  в диапазоне `cpu_tmin..cpu_tmax` и от `min_duty` до 100%;
+  в диапазоне `cpu_tmin..cpu_tmax` и от `min_duty` до 100%, но не ниже расчёта по
+  температуре модема (см. ниже);
 - изменение duty применяется только при отличии от текущего не меньше `hysteresis` — без
   дёрганья 33↔38% на каждом градусе;
 - при старте/переходе с 0% даётся короткий разгонный импульс 100%;
@@ -215,9 +217,13 @@ reboot
 - **кнопка**: 3 коротких нажатия (окно `button_triple_window_ms`) — `/sbin/reboot`,
   удержание `button_hold_seconds` — `/sbin/poweroff`;
 - singleton-lock: второй экземпляр `fanctl.sh` не запустится (не дублирует управление GPIO/PWM);
-- `modeminfo` по умолчанию **выключен** (`modeminfo_enabled=0`): он использует тот же
-  AT-порт `/dev/ttyACM0`, что и `proto xmm`, и может рвать LTE. Включать только для
-  диагностики.
+- **температура модема**: читается по второму свободному AT-порту
+  (`modem_at_port`, по умолчанию `/dev/ttyACM2`) командой `AT+MTSM=1` через
+  `sms_tool` раз в `modem_temp_every` циклов; основной порт `/dev/ttyACM0` занят
+  `proto xmm`, и опрос через него может рвать LTE. Обороты берутся как большие
+  из расчёта по CPU и по модему (`modem_tmin..modem_tmax`); если прочитать
+  температуру не удалось — расчёт только по CPU (fail-open, одна запись в лог).
+  Отключение: `modem_temp_enabled=0`.
 
 Логи: `logread | grep fanctl`.
 
@@ -250,7 +256,9 @@ reboot
   `uci set network.LTE.apn=internet; uci commit network; ifup LTE`, проверьте
   `logread | grep -i xmm`.
 - **Не видно AT-порта** — `ls -l /dev/ttyACM*`; проверьте `sms_tool -d /dev/ttyACM0 at ATI`.
-  Если порт другой: `uci set 3ginfo.@3ginfo[0].device=/dev/ttyACMx; uci commit 3ginfo`.
+  Для modemdata порт задаётся в `defmodems` (LuCI → Modem(s) → define):
+  `uci set defmodems.@defmodems[0].comm_port=/dev/ttyACMx; uci commit defmodems`
+  (номер секции уточните по `uci show defmodems`).
 - **`fanctl` не стартует** — проверьте `logread | grep fanctl`: чаще всего нет
   `/sys/class/pwm/pwmchip0` (не применён `dtoverlay`/не было перезагрузки) или нет
   `/sys/class/gpio` в ядре.

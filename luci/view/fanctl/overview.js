@@ -123,6 +123,7 @@ return view.extend({
 
 		var modemTbl = E('table', { 'class': 'table' });
 		addRow(modemTbl, 'modem_present', 'Модем 8087:095a на USB');
+		addRow(modemTbl, 'modem_temp', 'Температура модема');
 		addRow(modemTbl, 'iface', 'LTE-интерфейс');
 		addRow(modemTbl, 'ip', 'IP-адреса');
 		addRow(modemTbl, 'internet', 'Доступ в интернет');
@@ -153,6 +154,9 @@ return view.extend({
 			refs.fan_fault.style.color = parseInt(s.fan_fault, 10) === 1 ? '#c0392b' : '#27ae60';
 
 			setText('modem_present', parseInt(s.modem_present, 10) === 1 ? 'да' : 'нет');
+			setText('modem_temp', parseInt(s.modem_present, 10) === 1
+				? (parseInt(s.modem_temp_valid, 10) === 1 ? ((s.modem_temp || 0) + ' °C') : 'нет данных')
+				: '—');
 			setText('iface', (s.iface || 'LTE') + ': ' + (parseInt(s.iface_up, 10) === 1 ? 'UP' : 'DOWN') +
 				(s.apn ? ', APN ' + s.apn : ''));
 			var ips = [];

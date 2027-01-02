@@ -40,6 +40,9 @@ ASSUME_ALL="${ASSUME_ALL:-0}"
 LAN132_BASE="https://openwrt.132lan.ru/packages"
 REPO_ADB="https://raw.githubusercontent.com/4IceG/Modem-extras-apk/main/myapk/packages.adb"
 REPO_KEY="https://raw.githubusercontent.com/4IceG/Modem-extras-apk/main/myapk/IceG-apkpub.pem"
+# Backend-пакет modemdata (luci-app-modemdata зависит от него), фид eko.one.pl и его ключ.
+EKO_ADB="https://dl.eko.one.pl/packages/apk/noarch/packages.adb"
+EKO_KEY="https://dl.eko.one.pl/packages/apk/eko1-pub.pem"
 FEEDS="/etc/apk/repositories.d/customfeeds.list"
 KEYDIR="/etc/apk/keys"
 
@@ -111,7 +114,7 @@ usage() {
   --iface=ИМЯ          имя UCI-интерфейса (по умолчанию LTE)
   --rootfs-mb=1024     целевой размер корневого раздела, МБ
   --skip-expand        не трогать таблицу разделов
-  --no-4iceg           не ставить панели 4IceG (3ginfo-lite и т.д.)
+  --no-4iceg           не ставить панели 4IceG (modemdata и т.д.)
   --all                не задавать вопросов, выполнить все этапы подряд
   --reboot             перезагрузить роутер в конце установки
   -h, --help           эта справка
@@ -197,7 +200,7 @@ get_rootfs_mb() {
 
 modem_support_installed() {
 	[ "$(uci -q get "network.$IFACE.proto" 2>/dev/null)" = "xmm" ] || return 1
-	[ -f /lib/netifd/proto/xmm.sh ] || [ -x /usr/bin/modeminfo ] || return 1
+	[ -f /lib/netifd/proto/xmm.sh ] || [ -f /usr/share/modemdata/params.sh ] || return 1
 	return 0
 }
 
@@ -276,25 +279,80 @@ rootfs_step() {
 }
 
 # ---------- Установка поддержки модема --------------------------------------
+# Проба AT-порта с таймаутом без внешней команды timeout (на роутере её нет):
+# sms_tool в фоне, ожидание до N секунд, затем принудительное завершение.
+at_probe() {  # $1 = порт, $2 = AT-команда, $3 = таймаут в секундах (по умолчанию 3)
+	_port=$1; _cmd=$2; _limit=${3:-3}
+	_out="/tmp/at_probe_out.$$"
+	sms_tool -d "$_port" at "$_cmd" > "$_out" 2>/dev/null &
+	_pid=$!
+	_waited=0
+	while kill -0 "$_pid" 2>/dev/null && [ "$_waited" -lt "$_limit" ]; do
+		sleep 1
+		_waited=$((_waited + 1))
+	done
+	if kill -0 "$_pid" 2>/dev/null; then
+		kill "$_pid" 2>/dev/null
+		sleep 1
+		kill -9 "$_pid" 2>/dev/null
+		wait "$_pid" 2>/dev/null
+		rm -f "$_out"
+		return 1
+	fi
+	wait "$_pid" 2>/dev/null
+	tr '\r' '\n' < "$_out" 2>/dev/null
+	rm -f "$_out"
+	return 0
+}
+
+# Основной AT-порт для proto xmm: первый отвечающий как Fibocom/L860.
+# На L860 интерфейсы ttyACM* идут парами (ACM + bulk): ATI отвечает только
+# основной порт, поэтому при неудаче пробуем AT+CGMM.
 detect_at_port() {
 	AT_PORT=""
-	if command -v sms_tool >/dev/null 2>&1; then
-		for p in /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2 /dev/ttyACM3; do
-			[ -c "$p" ] || continue
-			if command -v timeout >/dev/null 2>&1; then
-				resp=$(timeout 3 sms_tool -d "$p" at "ATI" 2>/dev/null || true)
-			else
-				resp=$(sms_tool -d "$p" at "ATI" 2>/dev/null || true)
-			fi
-			if echo "$resp" | grep -qiE 'Fibocom|L860'; then
-				AT_PORT="$p"; break
-			fi
-			if [ -z "$AT_PORT" ] && echo "$resp" | grep -qi 'OK'; then
-				AT_PORT="$p"
-			fi
-		done
+	if ! command -v sms_tool >/dev/null 2>&1; then
+		AT_PORT="/dev/ttyACM0"
+		return
 	fi
+	for p in /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2 /dev/ttyACM3; do
+		[ -c "$p" ] || continue
+		resp=$(at_probe "$p" "ATI" 3 || true)
+		if ! echo "$resp" | grep -qiE 'Fibocom|L860|Built@'; then
+			resp="$resp $(at_probe "$p" "AT+CGMM" 3 || true)"
+		fi
+		if echo "$resp" | grep -qiE 'Fibocom|L860'; then
+			AT_PORT="$p"; break
+		fi
+		if [ -z "$AT_PORT" ] && echo "$resp" | grep -qiE 'Built@'; then
+			AT_PORT="$p"
+		fi
+	done
 	[ -n "$AT_PORT" ] || AT_PORT="/dev/ttyACM0"
+}
+
+# Второй свободный AT-порт для панелей и fanctl: основной порт занят proto xmm,
+# и опрос через него может рвать LTE. Ищем порт, отличный от основного,
+# который отвечает AT+CGMM/ATI как Fibocom/L860. Свои результаты кладёт в
+# SECOND_AT_PORT; на L860 это /dev/ttyACM2 (ttyACM1 на AT не отвечает).
+detect_secondary_at_port() {
+	SECOND_AT_PORT=""
+	command -v sms_tool >/dev/null 2>&1 || return 1
+	_main="${AT_PORT:-$(uci -q get "network.$IFACE.device" 2>/dev/null)}"
+	for p in /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2 /dev/ttyACM3; do
+		[ -c "$p" ] || continue
+		[ "$p" = "$_main" ] && continue
+		resp=$(at_probe "$p" "AT+CGMM" 3 || true)
+		if echo "$resp" | grep -qiE 'Fibocom|L860'; then
+			SECOND_AT_PORT="$p"
+			return 0
+		fi
+		resp=$(at_probe "$p" "ATI" 3 || true)
+		if echo "$resp" | grep -qiE 'Fibocom|L860'; then
+			SECOND_AT_PORT="$p"
+			return 0
+		fi
+	done
+	return 1
 }
 
 install_modem_support() {
@@ -324,22 +382,32 @@ install_modem_support() {
 	apk add kmod-usb-acm kmod-usb-net-cdc-ncm >/dev/null 2>&1 || true
 
 	if [ "$INSTALL_4ICEG" = "1" ]; then
-		say "Этап модема: панели 4IceG (3ginfo-lite, sms-tool-js, modemband)"
+		say "Этап модема: панели 4IceG (modemdata, sms-tool-js, modemband)"
 		touch "$FEEDS"
 		if ! grep -qF "$REPO_ADB" "$FEEDS" 2>/dev/null; then
 			append_line "$FEEDS" "$REPO_ADB"
+		fi
+		if ! grep -qF "$EKO_ADB" "$FEEDS" 2>/dev/null; then
+			append_line "$FEEDS" "$EKO_ADB"
 		fi
 		mkdir -p "$KEYDIR"
 		if [ ! -s "$KEYDIR/IceG-apkpub.pem" ]; then
 			dl "$REPO_KEY" "$KEYDIR/IceG-apkpub.pem" || warn "не удалось скачать ключ 4IceG"
 		fi
+		if [ ! -s "$KEYDIR/eko1-pub.pem" ]; then
+			dl "$EKO_KEY" "$KEYDIR/eko1-pub.pem" || warn "не удалось скачать ключ eko.one.pl (modemdata может не установиться)"
+		fi
 		apk update >/dev/null 2>&1 || true
-		for pkg in luci-app-3ginfo-lite luci-app-sms-tool-js luci-app-modemband; do
+		for pkg in luci-app-modemdata luci-app-sms-tool-js luci-app-modemband; do
 			apk add "$pkg" >/dev/null 2>&1 || warn "не удалось установить $pkg"
 		done
-		for pkg in luci-i18n-3ginfo-lite-ru luci-i18n-sms-tool-js-ru luci-i18n-modemband-ru; do
+		for pkg in luci-i18n-modemdata-ru luci-i18n-sms-tool-js-ru luci-i18n-modemband-ru; do
 			apk add "$pkg" >/dev/null 2>&1 || true
 		done
+		# Замена старой панели: убираем 3ginfo-lite, только если modemdata встал.
+		if apk info 2>/dev/null | grep -qx 'luci-app-modemdata'; then
+			apk del luci-app-3ginfo-lite luci-i18n-3ginfo-lite-ru >/dev/null 2>&1 || true
+		fi
 	else
 		say "Панели 4IceG пропущены (--no-4iceg)"
 	fi
@@ -347,6 +415,13 @@ install_modem_support() {
 	say "Этап модема: определение AT-порта и настройка интерфейса $IFACE"
 	detect_at_port
 	echo "   AT-порт: $AT_PORT"
+	detect_secondary_at_port || true
+	if [ -n "$SECOND_AT_PORT" ]; then
+		echo "   Второй AT-порт (панели/fanctl): $SECOND_AT_PORT"
+	else
+		warn "второй свободный AT-порт не найден — панели будут использовать основной порт $AT_PORT"
+	fi
+	MODEM_PANEL_PORT="${SECOND_AT_PORT:-$AT_PORT}"
 
 	if [ -z "$APN" ]; then
 		cur_apn=$(uci -q get "network.$IFACE.apn")
@@ -380,14 +455,19 @@ install_modem_support() {
 		warn "firewall-зона wan не найдена — добавьте $IFACE в WAN вручную"
 	fi
 
-	# Настройка панелей 4IceG на найденный порт/интерфейс.
-	if [ -f /etc/config/3ginfo ]; then
-		uci set 3ginfo.@3ginfo[0].device="$AT_PORT" 2>/dev/null || true
-		uci set 3ginfo.@3ginfo[0].network="$IFACE" 2>/dev/null || true
-		uci commit 3ginfo 2>/dev/null || true
+	# Настройка панелей 4IceG на свободный второй AT-порт (если найден):
+	# основной порт занят proto xmm, и опрос через него может рвать LTE.
+	if [ -f /etc/config/defmodems ]; then
+		DM_SECT=$(uci show defmodems 2>/dev/null | grep -E "=defmodems$|=defmodems'$" | head -n 1 | cut -d. -f2)
+		[ -n "$DM_SECT" ] || DM_SECT=$(uci add defmodems defmodems)
+		uci set "defmodems.$DM_SECT.modem=Fibocom L860-GL-16"
+		uci set "defmodems.$DM_SECT.modemdata=serial"
+		uci set "defmodems.$DM_SECT.comm_port=$MODEM_PANEL_PORT"
+		uci set "defmodems.$DM_SECT.network=$IFACE"
+		uci commit defmodems 2>/dev/null || true
 	fi
 	if [ -f /etc/config/modemband ]; then
-		uci set modemband.@modemband[0].set_port="$AT_PORT" 2>/dev/null || true
+		uci set modemband.@modemband[0].set_port="$MODEM_PANEL_PORT" 2>/dev/null || true
 		uci set modemband.@modemband[0].iface="$IFACE" 2>/dev/null || true
 		uci commit modemband 2>/dev/null || true
 	fi
@@ -395,7 +475,7 @@ install_modem_support() {
 		S="sms_tool_js.@sms_tool_js[0]"
 		uci set "$S".pnumber="7" 2>/dev/null || true
 		for k in readport callport sendport ussdport atport; do
-			uci set "$S.$k=$AT_PORT" 2>/dev/null || true
+			uci set "$S.$k=$MODEM_PANEL_PORT" 2>/dev/null || true
 		done
 		uci commit sms_tool_js 2>/dev/null || true
 	fi
@@ -466,6 +546,10 @@ install_rest_functionality() {
 
 	# Привязываем UCI-конфиги к выбранному интерфейсу, не затирая остальное.
 	uci set fanctl.main.modem_iface="$IFACE"
+	detect_secondary_at_port || true
+	if [ -n "$SECOND_AT_PORT" ]; then
+		uci set fanctl.main.modem_at_port="$SECOND_AT_PORT"
+	fi
 	uci set modem-watchdog.main.interface="$IFACE"
 	uci commit fanctl
 	uci commit modem-watchdog
@@ -514,7 +598,7 @@ install_rest_functionality() {
 	cat <<EOF
   Веб-интерфейс:
     * LuCI → System → Router Control — состояние, действия, настройки fanctl/watchdog
-    * LuCI → Modem(s) — 3ginfo-lite, SMS/USSD/AT, выбор диапазонов (если ставились панели 4IceG)
+    * LuCI → Modem(s) — modemdata, SMS/USSD/AT, выбор диапазонов (если ставились панели 4IceG)
   Интерфейс: $IFACE (proto xmm, AT ${AT_PORT:-?}, APN ${APN:-?})
 EOF
 	if [ "$OVERLAY_ADDED" = "1" ]; then
@@ -542,7 +626,7 @@ if modem_support_installed; then
 	fi
 else
 	say "Проверка модема: поддержка Fibocom L860 ещё не установлена."
-	if ! confirm "Установить поддержку модема (XMM-драйверы, LTE-интерфейс $IFACE, 3ginfo-lite/SMS/диапазоны)? [Y/n]" y; then
+	if ! confirm "Установить поддержку модема (XMM-драйверы, LTE-интерфейс $IFACE, modemdata/SMS/диапазоны)? [Y/n]" y; then
 		say "Установка поддержки модема отклонена. Выход."
 		exit 0
 	fi

@@ -52,10 +52,13 @@ BUTTON_TRIPLE_WINDOW_MS=1500
 BUTTON_HELPER="/usr/bin/fanctl-button.lua"
 BUTTON_PID_FILE="/tmp/fanctl.button.pid"
 
-# modeminfo использует atinout и открывает /dev/ttyACM0 — тот же AT-порт,
-# которым управляет netifd proto xmm. По умолчанию выключен.
-MODEMINFO_ENABLED=0
-MODEM_TIMEOUT=5
+# Температура модема читается по второму свободному AT-порту (AT+MTSM=1
+# через sms_tool): основной /dev/ttyACM0 занят netifd proto xmm, и трогать
+# его нельзя. При ошибке чтения обороты считаются только по CPU.
+MODEM_TEMP_ENABLED=1
+MODEM_AT_PORT="/dev/ttyACM2"
+MODEM_TEMP_EVERY=3
+MODEM_TIMEOUT=3
 MODEM_VID="8087"
 MODEM_PID="095a"
 
@@ -135,7 +138,9 @@ load_config() {
     BUTTON_HOLD_SECONDS=$(cfg_int button_hold_seconds "$BUTTON_HOLD_SECONDS")
     BUTTON_TRIPLE_WINDOW_MS=$(cfg_int button_triple_window_ms "$BUTTON_TRIPLE_WINDOW_MS")
 
-    MODEMINFO_ENABLED=$(cfg_int modeminfo_enabled "$MODEMINFO_ENABLED")
+    MODEM_TEMP_ENABLED=$(cfg_int modem_temp_enabled "$MODEM_TEMP_ENABLED")
+    MODEM_AT_PORT=$(cfg_str modem_at_port "$MODEM_AT_PORT")
+    MODEM_TEMP_EVERY=$(cfg_int modem_temp_every "$MODEM_TEMP_EVERY")
     MODEM_TIMEOUT=$(cfg_int modem_timeout "$MODEM_TIMEOUT")
     MODEM_VID=$(cfg_str modem_vid "$MODEM_VID")
     MODEM_PID=$(cfg_str modem_pid "$MODEM_PID")
@@ -160,6 +165,7 @@ load_config() {
     [ "$TACH_TIMEOUT" -lt 1 ] && TACH_TIMEOUT=1
     [ "$TACH_TIMEOUT" -gt 60 ] && TACH_TIMEOUT=60
     [ "$MODEM_TIMEOUT" -lt 1 ] && MODEM_TIMEOUT=1
+    [ "$MODEM_TEMP_EVERY" -lt 1 ] && MODEM_TEMP_EVERY=1
     [ "$BUTTON_HOLD_SECONDS" -lt 1 ] && BUTTON_HOLD_SECONDS=1
     [ "$LED_NET_BLINK_MS" -lt 50 ] && LED_NET_BLINK_MS=50
     [ "$PERIOD_NS" -lt 1 ] && PERIOD_NS=40000
@@ -293,12 +299,40 @@ tach_check_spinning() {
 }
 
 # ---------- Модем ----------
-get_modem_json() {
-    if command -v timeout >/dev/null 2>&1; then
-        timeout "$MODEM_TIMEOUT" modeminfo 2>/dev/null
-    else
-        modeminfo 2>/dev/null
+# Температура чипа модема: AT+MTSM=1 по второму AT-порту, ответ "+MTSM: <°C>".
+# Команды timeout на роутере нет, поэтому sms_tool запускается в фоне с
+# собственным ожиданием и принудительным завершением. Печатает только число.
+get_modem_temp() {
+    [ -c "$MODEM_AT_PORT" ] || return 1
+    command -v sms_tool >/dev/null 2>&1 || return 1
+
+    _out="/tmp/fanctl.modem_temp.$$"
+    sms_tool -d "$MODEM_AT_PORT" at "AT+MTSM=1" > "$_out" 2>/dev/null &
+    _pid=$!
+    _waited=0
+    while kill -0 "$_pid" 2>/dev/null && [ "$_waited" -lt "$MODEM_TIMEOUT" ]; do
+        sleep 1
+        _waited=$((_waited + 1))
+    done
+    if kill -0 "$_pid" 2>/dev/null; then
+        kill "$_pid" 2>/dev/null
+        sleep 1
+        kill -9 "$_pid" 2>/dev/null
+        wait "$_pid" 2>/dev/null
+        rm -f "$_out"
+        return 1
     fi
+    wait "$_pid" 2>/dev/null
+
+    _val=$(tr '\r' '\n' < "$_out" 2>/dev/null | grep -oE '\+MTSM:[[:space:]]*-?[0-9]+' | head -n 1 | grep -oE '\-?[0-9]+$')
+    rm -f "$_out"
+    case "$_val" in
+        ''|*[!0-9-]*) return 1 ;;
+    esac
+    if [ "$_val" -lt -20 ] || [ "$_val" -gt 120 ]; then
+        return 1
+    fi
+    echo "$_val"
 }
 
 modem_is_present() {
@@ -308,10 +342,6 @@ modem_is_present() {
         return 0
     done
     return 1
-}
-
-modem_field() {
-    echo "$1" | jsonfilter -e "$2" 2>/dev/null
 }
 
 # Проверка доступности одного сайта. Предпочитаем HTTP(S): ICMP часто
@@ -612,6 +642,7 @@ write_status() {
         echo "TACH_ENABLED=${TACH_ENABLED:-0}"
         echo "MODEM_PRESENT=${modem_present:-0}"
         echo "MODEM_TEMP=${modem_c:-0}"
+        echo "MODEM_TEMP_VALID=${modem_temp_valid:-0}"
         echo "NET_UP=${net_up:-0}"
         echo "NET_MODE=${net_mode:-offline}"
         echo "LED_NET_STATE=${LED_NET_CURRENT:-off}"
@@ -666,37 +697,35 @@ fan_fault_flag=0
 cpu_filt=""
 modem_present=0
 modem_c=0
+modem_temp_valid=0
 net_up=0
 net_mode="offline"
 net_candidate=""
 net_candidate_count=0
 net_probe_due=1
 modem_label="n/a"
-reg="?"
 last_modem_err=""
 
 while true; do
     if modem_is_present; then
         modem_present=1
 
-        # Диагностический режим: modeminfo конфликтует с xmm за AT-порт.
-        if [ "$MODEMINFO_ENABLED" -eq 1 ]; then
-            modem_json=$(get_modem_json)
-            chiptemp_raw=$(modem_field "$modem_json" '@.modem[0].chiptemp')
-            modem_c=$(echo "$chiptemp_raw" | grep -oE '\-?[0-9]+' | head -n1)
-            if [ -z "$modem_c" ]; then
-                modem_c=0
+        # Температура модема: второй AT-порт, опрос не каждый цикл. При ошибке
+        # оставляем последнее удачное значение; пока удачного чтения не было,
+        # modem_temp_valid=0 и модем в расчёт оборотов не подмешивается.
+        if [ "$MODEM_TEMP_ENABLED" -eq 1 ] && [ $(( iter % MODEM_TEMP_EVERY )) -eq 0 ]; then
+            if modem_temp_now=$(get_modem_temp); then
+                modem_c=$modem_temp_now
+                modem_temp_valid=1
+                modem_label="${modem_c}C"
+                last_modem_err=""
+            else
                 if [ "$last_modem_err" != "temp" ]; then
-                    log "не удалось прочитать температуру модема через modeminfo"
+                    log "не удалось прочитать температуру модема (порт $MODEM_AT_PORT)"
                     last_modem_err="temp"
                 fi
-            else
-                last_modem_err=""
+                [ "$modem_temp_valid" -eq 1 ] || modem_label="n/a"
             fi
-            modem_label="${modem_c}C"
-            reg_raw=$(modem_field "$modem_json" '@.modem[0].reg')
-            reg=$(echo "$reg_raw" | grep -oE '[0-9]+' | head -n1)
-            [ -z "$reg" ] && reg="?"
         fi
 
         # Сетевая проба идёт в фоне (каждые NET_CHECK_EVERY циклов): здесь только
@@ -747,8 +776,8 @@ while true; do
         net_probe_due=1
         rm -f "$NET_PROBE_RESULT_FILE"
         modem_c=0
+        modem_temp_valid=0
         modem_label="n/a"
-        reg="?"
         net_mode="offline"
         net_candidate=""
         net_candidate_count=0
@@ -771,7 +800,7 @@ while true; do
 
     duty_cpu=$(duty_from_temp "$cpu_filt" "$CPU_TMIN" "$CPU_TMAX")
     duty=$duty_cpu
-    if [ "$MODEMINFO_ENABLED" -eq 1 ] && [ "$modem_present" -eq 1 ]; then
+    if [ "$MODEM_TEMP_ENABLED" -eq 1 ] && [ "$modem_present" -eq 1 ] && [ "$modem_temp_valid" -eq 1 ]; then
         duty_modem=$(duty_from_temp "$modem_c" "$MODEM_TMIN" "$MODEM_TMAX")
         [ "$duty_modem" -gt "$duty" ] && duty=$duty_modem
     fi
@@ -781,7 +810,7 @@ while true; do
 
     if [ "$diff" -ge "$HYST" ] || [ "$last_duty" -eq -1 ]; then
         if set_pwm_duty "$duty"; then
-            log "CPU=${cpu_c}C (filtered=${cpu_filt}C) modem=${modem_label} present=${modem_present} reg=$reg -> duty=${duty}%"
+            log "CPU=${cpu_c}C (filtered=${cpu_filt}C) modem=${modem_label} present=${modem_present} -> duty=${duty}%"
             last_duty=$duty
         fi
     fi

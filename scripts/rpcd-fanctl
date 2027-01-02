@@ -27,7 +27,7 @@ add_int() {  # add_int <name> <value> [default]
 
 do_status() {
 	local cpu_raw cpu_filt duty fan_fail fan_fault tach_en
-	local modem_present net_up net_mode led_net
+	local modem_present modem_temp modem_temp_valid net_up net_mode led_net
 	local wd_present wd_absent wd_attempts wd_last wd_last_time wd_enabled wd_aux wd_mode wd_reboot_on_fail wd_reboots
 	local load mem_total mem_avail swap_total swap_free uptime
 	local iface iface_json iface_up ip4 ip6 apn
@@ -39,6 +39,8 @@ do_status() {
 	fan_fault=$(state_val FAN_FAULT "$STATUS_FILE"); fan_fault=${fan_fault:-0}
 	tach_en=$(state_val TACH_ENABLED "$STATUS_FILE"); tach_en=${tach_en:-0}
 	modem_present=$(state_val MODEM_PRESENT "$STATUS_FILE"); modem_present=${modem_present:-0}
+	modem_temp=$(state_val MODEM_TEMP "$STATUS_FILE"); modem_temp=${modem_temp:-0}
+	modem_temp_valid=$(state_val MODEM_TEMP_VALID "$STATUS_FILE"); modem_temp_valid=${modem_temp_valid:-0}
 	net_up=$(state_val NET_UP "$STATUS_FILE"); net_up=${net_up:-0}
 	net_mode=$(state_val NET_MODE "$STATUS_FILE"); net_mode=${net_mode:-offline}
 	led_net=$(state_val LED_NET_STATE "$STATUS_FILE"); led_net=${led_net:-off}
@@ -62,6 +64,8 @@ do_status() {
 	is_uint "$fan_fault" || fan_fault=0
 	is_uint "$tach_en" || tach_en=0
 	is_uint "$modem_present" || modem_present=0
+	is_uint "$modem_temp" || modem_temp=0
+	is_uint "$modem_temp_valid" || modem_temp_valid=0
 	is_uint "$net_up" || net_up=0
 	[ -n "$net_mode" ] || net_mode=offline
 	[ -n "$led_net" ] || led_net=off
@@ -115,6 +119,8 @@ do_status() {
 	json_add_int fan_fault "$fan_fault"
 	json_add_int tach_enabled "$tach_en"
 	json_add_int modem_present "$modem_present"
+	json_add_int modem_temp "$modem_temp"
+	json_add_int modem_temp_valid "$modem_temp_valid"
 	json_add_int internet_up "$net_up"
 	json_add_string net_mode "$net_mode"
 	json_add_string led_net_state "$led_net"
